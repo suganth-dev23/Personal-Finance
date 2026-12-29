@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Modal } from '../common/Modal';
-import { useFinance } from '../../context/FinanceContext';
+import { Sheet } from '../ui/Sheet';
+import { useShallow } from 'zustand/react/shallow';
+import { useFinanceStore } from '../../store/useFinanceStore';
 import { Category } from '../../types/finance';
 import { IconRenderer } from '../common/IconRenderer';
 import { AVAILABLE_CATEGORY_ICONS, CATEGORY_COLORS } from '../../constants/categoryTheme';
@@ -21,7 +22,13 @@ const CategoryForm: React.FC<CategoryFormProps> = ({
   initialCategory,
   onClose,
 }) => {
-  const { categories, addCategory, updateCategory } = useFinance();
+  const { categories, addCategory, updateCategory } = useFinanceStore(
+    useShallow((s) => ({
+      categories: s.categories,
+      addCategory: s.addCategory,
+      updateCategory: s.updateCategory,
+    }))
+  );
 
   const [name, setName] = useState(initialCategory?.name || '');
   const [icon, setIcon] = useState(initialCategory?.icon || 'Tag');
@@ -233,7 +240,7 @@ export const CategoryModal: React.FC<CategoryModalProps> = ({
   initialCategory,
 }) => {
   return (
-    <Modal
+    <Sheet
       isOpen={isOpen}
       onClose={onClose}
       title={initialCategory ? 'Edit Category' : 'Create Custom Category'}
@@ -246,6 +253,6 @@ export const CategoryModal: React.FC<CategoryModalProps> = ({
           onClose={onClose}
         />
       )}
-    </Modal>
+    </Sheet>
   );
 };

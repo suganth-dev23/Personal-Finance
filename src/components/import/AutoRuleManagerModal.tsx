@@ -1,6 +1,6 @@
 import { generateId } from '../../utils/id';
 import React, { useState } from 'react';
-import { Modal } from '../common/Modal';
+import { Sheet } from '../ui/Sheet';
 import { Category, PaymentMethod } from '../../types/finance';
 import {
   AutoRule,
@@ -120,10 +120,10 @@ const AutoRuleManagerContent: React.FC<AutoRuleManagerContentProps> = ({
     // Syntax validation: catch invalid regex
     try {
       new RegExp(trimmed, 'i');
-    } catch (err: any) {
+    } catch (err: unknown) {
       return {
         valid: false,
-        error: `Invalid Regular Expression syntax: ${err.message || 'Syntax error'}`,
+        error: `Invalid Regular Expression syntax: ${err instanceof Error ? err.message : 'Syntax error'}`,
       };
     }
 
@@ -340,7 +340,7 @@ const AutoRuleManagerContent: React.FC<AutoRuleManagerContentProps> = ({
             <div className="p-2.5 bg-surface rounded-xl border border-line flex items-center justify-between text-xs">
               <span className="text-ink-3 font-medium">Result:</span>
               <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 rounded-md font-bold bg-primary-tint text-primary">
+                <span className="px-2 py-0.5 rounded-lg font-bold bg-primary-tint text-primary">
                   {testMatchResult.category}
                 </span>
                 <span className="text-ink-3 font-numeric capitalize">
@@ -380,7 +380,7 @@ const AutoRuleManagerContent: React.FC<AutoRuleManagerContentProps> = ({
                 >
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-xs font-bold uppercase tracking-wider bg-sunken text-ink-2 border border-line">
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded-lg text-xs font-bold uppercase tracking-wider bg-sunken text-ink-2 border border-line">
                         {rule.patternType}
                       </span>
                       <span className="text-xs font-mono font-bold text-ink-1 truncate">
@@ -448,7 +448,7 @@ export const AutoRuleManagerModal: React.FC<AutoRuleManagerModalProps> = ({
   onRulesUpdated,
 }) => {
   return (
-    <Modal
+    <Sheet
       isOpen={isOpen}
       onClose={onClose}
       title="Auto-Categorization Rules"
@@ -461,6 +461,6 @@ export const AutoRuleManagerModal: React.FC<AutoRuleManagerModalProps> = ({
           onRulesUpdated={onRulesUpdated}
         />
       )}
-    </Modal>
+    </Sheet>
   );
 };

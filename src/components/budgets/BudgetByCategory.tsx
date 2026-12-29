@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
+import { AnimatePresence, LayoutGroup, m } from 'framer-motion';
 import { ArrowUpDown, PieChart, X } from 'lucide-react';
 import {
   BudgetCategoryItem,
@@ -10,7 +10,7 @@ import { useBudgetCategoriesSelector } from '../../hooks/useFinanceData';
 import { SPRING_FLUID } from '../../lib/motion-tokens';
 import { SegmentedPill, SegmentedPillOption } from '../ui/SegmentedPill';
 import { BudgetCategoryRow } from './BudgetCategoryRow';
-import { EmptyState } from '../common/EmptyState';
+import { EmptyState } from '../ui/EmptyState';
 
 export interface BudgetByCategoryProps {
   selectedCategory?: string | null;
@@ -143,7 +143,7 @@ export const BudgetByCategory: React.FC<BudgetByCategoryProps> = React.memo(
           </div>
         ) : (
           <LayoutGroup id={`budget-category-group-${layout}`}>
-            <motion.div
+            <m.div
               layout
               transition={SPRING_FLUID}
               className={
@@ -154,7 +154,7 @@ export const BudgetByCategory: React.FC<BudgetByCategoryProps> = React.memo(
             >
               <AnimatePresence mode="popLayout">
                 {items.map(item => (
-                  <motion.div
+                  <m.div
                     key={item.id}
                     layout="position"
                     initial={{ opacity: 0, scale: 0.96 }}
@@ -172,10 +172,10 @@ export const BudgetByCategory: React.FC<BudgetByCategoryProps> = React.memo(
                       onEdit={onEditCategoryBudget}
                       onDelete={onDeleteCategoryBudget}
                     />
-                  </motion.div>
+                  </m.div>
                 ))}
               </AnimatePresence>
-            </motion.div>
+            </m.div>
           </LayoutGroup>
         )}
       </div>

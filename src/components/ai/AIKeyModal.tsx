@@ -1,9 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { X, Key, Sparkles, ExternalLink, ShieldCheck, Eye, EyeOff } from 'lucide-react';
-import { useFinance } from '../../context/FinanceContext';
+import { useShallow } from 'zustand/react/shallow';
+import { useFinanceStore } from '../../store/useFinanceStore';
 import { useToast } from '../../context/ToastContext';
 import { AIProvider } from '../../types/finance';
-import { DEFAULT_AI_MODELS } from '../../services/aiService';
+import { DEFAULT_AI_MODELS, RECOMMENDED_AI_MODELS } from '../../services/aiService';
+
+const CUSTOM_MODEL_VALUE = '__custom__';
 
 interface AIKeyModalProps {
   isOpen: boolean;
@@ -41,15 +44,34 @@ interface AIKeyFormProps {
 }
 
 const AIKeyForm: React.FC<AIKeyFormProps> = ({ onClose, onSuccess }) => {
-  const { aiSettings, updateAISettings } = useFinance();
+  const { aiSettings, updateAISettings } = useFinanceStore(
+    useShallow((s) => ({
+      aiSettings: s.aiSettings,
+      updateAISettings: s.updateAISettings,
+    }))
+  );
   const { showToast } = useToast();
 
-  const [provider, setProvider] = useState<AIProvider>(aiSettings.provider || 'gemini');
+  const initialProvider: AIProvider = aiSettings.provider || 'gemini';
+  const initialModel = aiSettings.model?.trim() || DEFAULT_AI_MODELS[initialProvider];
+  const isInitialRecommended = RECOMMENDED_AI_MODELS[initialProvider].some(
+    (m) => m.id === initialModel
+  );
+
+  const [provider, setProvider] = useState<AIProvider>(initialProvider);
   const [apiKey, setApiKey] = useState(aiSettings.apiKey || '');
+  const [selectedModel, setSelectedModel] = useState<string>(
+    isInitialRecommended ? initialModel : CUSTOM_MODEL_VALUE
+  );
+  const [customModel, setCustomModel] = useState<string>(
+    isInitialRecommended ? '' : initialModel
+  );
+  const [redactPII, setRedactPII] = useState<boolean>(Boolean(aiSettings.redactPII));
   const [showKey, setShowKey] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const activeMeta = PROVIDER_METADATA[provider];
+  const recommendedModels = RECOMMENDED_AI_MODELS[provider];
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
@@ -61,10 +83,16 @@ const AIKeyForm: React.FC<AIKeyFormProps> = ({ onClose, onSuccess }) => {
       return;
     }
 
+    const resolvedModel =
+      selectedModel === CUSTOM_MODEL_VALUE
+        ? customModel.trim() || DEFAULT_AI_MODELS[provider]
+        : selectedModel || DEFAULT_AI_MODELS[provider];
+
     updateAISettings({
       provider,
       apiKey: trimmedKey,
-      model: DEFAULT_AI_MODELS[provider],
+      model: resolvedModel,
+      redactPII,
     });
 
     showToast('success', 'AI Key Configured', 'Stored locally in your browser database (not synced to Google Drive or any remote server).');
@@ -98,8 +126,16 @@ const AIKeyForm: React.FC<AIKeyFormProps> = ({ onClose, onSuccess }) => {
                       setProvider(pKey);
                       if (aiSettings.provider === pKey) {
                         setApiKey(aiSettings.apiKey || '');
+                        const savedModel = aiSettings.model?.trim() || DEFAULT_AI_MODELS[pKey];
+                        const matchesRecommended = RECOMMENDED_AI_MODELS[pKey].some(
+                          (m) => m.id === savedModel
+                        );
+                        setSelectedModel(matchesRecommended ? savedModel : CUSTOM_MODEL_VALUE);
+                        setCustomModel(matchesRecommended ? '' : savedModel);
                       } else {
                         setApiKey('');
+                        setSelectedModel(DEFAULT_AI_MODELS[pKey]);
+                        setCustomModel('');
                       }
                       setError(null);
                     }}
@@ -143,6 +179,45 @@ const AIKeyForm: React.FC<AIKeyFormProps> = ({ onClose, onSuccess }) => {
             </div>
           </div>
 
+          {/* Model Selection */}
+          <div className="space-y-2">
+            <label htmlFor="ai-model-select" className="block text-xs font-semibold text-ink-2">
+              Model
+            </label>
+            <select
+              id="ai-model-select"
+              value={selectedModel}
+              onChange={(e) => setSelectedModel(e.target.value)}
+              className="w-full px-3 py-2.5 bg-sunken border border-line rounded-xl text-xs font-medium text-ink-1 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+            >
+              {recommendedModels.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.label} ({m.id})
+                </option>
+              ))}
+              <option value={CUSTOM_MODEL_VALUE}>Custom model ID...</option>
+            </select>
+
+            {selectedModel === CUSTOM_MODEL_VALUE && (
+              <div>
+                <label htmlFor="ai-custom-model-input" className="sr-only">
+                  Custom model ID
+                </label>
+                <input
+                  id="ai-custom-model-input"
+                  type="text"
+                  value={customModel}
+                  onChange={(e) => setCustomModel(e.target.value)}
+                  placeholder={`e.g. ${DEFAULT_AI_MODELS[provider]}`}
+                  className="w-full px-3 py-2 bg-sunken border border-line rounded-xl text-xs font-mono text-ink-1 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                />
+                <p className="text-[11px] text-ink-3 mt-1">
+                  Enter any active model ID supported by {activeMeta.name}. Leave blank to use default ({DEFAULT_AI_MODELS[provider]}).
+                </p>
+              </div>
+            )}
+          </div>
+
           {/* API Key Input */}
           <div>
             <label className="block text-xs font-semibold text-ink-2 mb-1.5">
@@ -170,6 +245,20 @@ const AIKeyForm: React.FC<AIKeyFormProps> = ({ onClose, onSuccess }) => {
               </button>
             </div>
           </div>
+
+          {/* PII Redaction Toggle */}
+          <label className="flex items-start gap-3 p-3 rounded-xl bg-sunken border border-line cursor-pointer">
+            <input
+              type="checkbox"
+              checked={redactPII}
+              onChange={(e) => setRedactPII(e.target.checked)}
+              className="mt-0.5 rounded-lg border-line text-primary focus:ring-primary"
+            />
+            <span className="text-xs leading-relaxed">
+              <span className="block font-bold text-ink-1">Redact Personal Names (PII)</span>
+              <span className="text-ink-3">Masks contact names and personal references as [REDACTED] before sending prompts to your AI provider.</span>
+            </span>
+          </label>
 
           {/* Privacy Note */}
           <div className="flex items-center gap-2 p-2.5 rounded-xl bg-emerald-50/40 dark:bg-emerald-950/20 border border-emerald-100 dark:border-emerald-900/30 text-xs text-emerald-700 dark:text-emerald-400">

@@ -23,7 +23,6 @@ export function normalizeDate(rawDate: string): string | null {
   // Already YYYY-MM-DD or YYYY/MM/DD or YYYY.MM.DD
   const ymdMatch = clean.match(/^(\d{4})[./-](\d{1,2})[./-](\d{1,2})/);
   if (ymdMatch) {
-    const _y = parseInt(ymdMatch[1], 10);
     const m = parseInt(ymdMatch[2], 10);
     const d = parseInt(ymdMatch[3], 10);
     if (m >= 1 && m <= 12 && d >= 1 && d <= 31) {

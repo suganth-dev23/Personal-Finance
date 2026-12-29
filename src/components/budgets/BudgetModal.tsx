@@ -1,8 +1,10 @@
 import React, { useState, useMemo } from 'react';
-import { Modal } from '../common/Modal';
-import { useFinance } from '../../context/FinanceContext';
+import { Sheet } from '../ui/Sheet';
+import { useShallow } from 'zustand/react/shallow';
+import { useFinanceStore } from '../../store/useFinanceStore';
 import { Budget } from '../../types/finance';
-import { formatINR, numberToWordsINR } from '../../utils/currency';
+import { numberToWordsINR } from '../../utils/currency';
+import { Money } from '../ui/Money';
 import { useSubmitOnce } from '../../hooks/useSubmitOnce';
 import { MAX_AMOUNT, MIN_AMOUNT, isValidAmount, roundMoney } from '../../utils/validation';
 
@@ -23,7 +25,13 @@ const BudgetForm: React.FC<BudgetFormProps> = ({
   initialBudget,
   onClose,
 }) => {
-  const { categories, budgets, setBudgetForCategory } = useFinance();
+  const { categories, budgets, setBudgetForCategory } = useFinanceStore(
+    useShallow((s) => ({
+      categories: s.categories,
+      budgets: s.budgets,
+      setBudgetForCategory: s.setBudgetForCategory,
+    }))
+  );
 
   // Set of category names that already have an active budget
   const existingBudgetCategories = useMemo(() => {
@@ -153,7 +161,7 @@ const BudgetForm: React.FC<BudgetFormProps> = ({
                 }}
                 className="px-2.5 py-1 rounded-xl text-xs font-semibold bg-sunken hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-ink-2 hover:text-emerald-700 transition-colors font-numeric border border-line"
               >
-                {formatINR(preset)}
+                <Money value={preset} size="xs" tone="neutral" sign="never" className="font-semibold text-inherit" />
               </button>
             ))}
           </div>
@@ -188,7 +196,7 @@ export const BudgetModal: React.FC<BudgetModalProps> = ({
   initialBudget,
 }) => {
   return (
-    <Modal
+    <Sheet
       isOpen={isOpen}
       onClose={onClose}
       title={initialBudget ? 'Update Monthly Budget' : 'Set Category Budget'}
@@ -201,6 +209,6 @@ export const BudgetModal: React.FC<BudgetModalProps> = ({
           onClose={onClose}
         />
       )}
-    </Modal>
+    </Sheet>
   );
 };

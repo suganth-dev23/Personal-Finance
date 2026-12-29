@@ -1,10 +1,11 @@
 import React, { useMemo } from 'react';
 import { PieChart, Pie, Cell, Tooltip } from 'recharts';
 import { Investment } from '../../types/finance';
-import { formatINR, formatCompactINR } from '../../utils/currency';
+import { formatINR } from '../../utils/currency';
 import { INDIAN_WEALTH_PALETTE } from '../../constants/theme';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
-import { AnimatedNumber } from '../common/AnimatedNumber';
+import { AnimatedCurrency } from '../ui/AnimatedCurrency';
+import { Money } from '../ui/Money';
 
 interface PortfolioAllocationChartProps {
   investments: Investment[];
@@ -12,9 +13,19 @@ interface PortfolioAllocationChartProps {
 
 const TYPE_COLORS = INDIAN_WEALTH_PALETTE;
 
+interface PortfolioTooltipPayloadItem {
+  payload: {
+    name: string;
+    value: number;
+    invested: number;
+    color?: string;
+    percentage: number;
+  };
+}
+
 interface PortfolioTooltipProps {
   active?: boolean;
-  payload?: any[];
+  payload?: PortfolioTooltipPayloadItem[];
 }
 
 const PortfolioTooltip: React.FC<PortfolioTooltipProps> = ({ active, payload }) => {
@@ -161,7 +172,7 @@ export const PortfolioAllocationChart: React.FC<PortfolioAllocationChartProps> =
                   {useInvestedFallback ? 'Total Invested' : 'Total Portfolio'}
                 </span>
                 <span className="font-numeric text-sm sm:text-base font-bold text-ink-1 tracking-tight">
-                  <AnimatedNumber value={totalPortfolioValue > 0 ? totalPortfolioValue : totalInvestedAmount} formatter={formatCompactINR} duration={350} animateOnMount={true} />
+                  <AnimatedCurrency value={totalPortfolioValue > 0 ? totalPortfolioValue : totalInvestedAmount} compact />
                 </span>
               </div>
             </div>
@@ -181,9 +192,7 @@ export const PortfolioAllocationChart: React.FC<PortfolioAllocationChartProps> =
                   </span>
                 </div>
                 <div className="flex items-center gap-2 flex-shrink-0 font-numeric">
-                  <span className="font-semibold text-ink-1">
-                    {formatINR(item.value)}
-                  </span>
+                  <Money value={item.value} size="xs" tone="neutral" sign="never" className="font-semibold text-ink-1" />
                   <span className="text-xs text-ink-3 w-10 text-right font-medium">
                     {item.percentage.toFixed(1)}%
                   </span>

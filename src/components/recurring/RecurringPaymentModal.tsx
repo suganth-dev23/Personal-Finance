@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Modal } from '../common/Modal';
-import { useFinance } from '../../context/FinanceContext';
+import { Sheet } from '../ui/Sheet';
+import { useFinanceStore } from '../../store/useFinanceStore';
 import { RecurringPayment, RecurrenceFrequency, PaymentMethod } from '../../types/finance';
 import { numberToWordsINR } from '../../utils/currency';
 import { getTodayString, getCurrentDayOfMonth, sanitizeDateString } from '../../utils/date';
@@ -46,7 +46,7 @@ const RecurringPaymentForm: React.FC<RecurringPaymentFormProps> = ({
   onClose,
   onSave,
 }) => {
-  const { categories } = useFinance();
+  const categories = useFinanceStore((s) => s.categories);
   const { showToast } = useToast();
 
   const [name, setName] = useState<string>(initialPayment?.name || '');
@@ -345,7 +345,7 @@ export const RecurringPaymentModal: React.FC<RecurringPaymentModalProps> = ({
   onSave,
 }) => {
   return (
-    <Modal
+    <Sheet
       isOpen={isOpen}
       onClose={onClose}
       title={initialPayment ? 'Edit Recurring Payment' : 'New Recurring Payment'}
@@ -360,6 +360,6 @@ export const RecurringPaymentModal: React.FC<RecurringPaymentModalProps> = ({
           onSave={onSave}
         />
       )}
-    </Modal>
+    </Sheet>
   );
 };

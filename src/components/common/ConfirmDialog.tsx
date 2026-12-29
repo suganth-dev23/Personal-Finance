@@ -1,5 +1,5 @@
 import React from 'react';
-import { Modal } from './Modal';
+import { Sheet } from '../ui/Sheet';
 import { AlertTriangle, AlertCircle, HelpCircle } from 'lucide-react';
 
 export interface ConfirmDialogProps {
@@ -46,7 +46,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   };
 
   return (
-    <Modal
+    <Sheet
       isOpen={isOpen}
       onClose={onCancel}
       title={title}
@@ -82,6 +82,6 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
           </button>
         </div>
       </div>
-    </Modal>
+    </Sheet>
   );
 };

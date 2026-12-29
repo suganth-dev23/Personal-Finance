@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
 import { Edit3, Trash2, ArrowRightLeft } from 'lucide-react';
 import { BudgetCategoryItem } from '../../types/finance';
 import { computeBudgetMetrics } from '../../utils/math';
@@ -56,7 +56,7 @@ export const BudgetCategoryRow: React.FC<BudgetCategoryRowProps> = React.memo(
       daysPassed >= 3;
 
     return (
-      <motion.div
+      <m.div
         layout="position"
         transition={SPRING_FLUID}
         whileHover={{ y: -1.5 }}
@@ -171,7 +171,7 @@ export const BudgetCategoryRow: React.FC<BudgetCategoryRowProps> = React.memo(
           className="relative h-2.5 w-full overflow-hidden rounded-full bg-sunken contain-paint"
         >
           {!metrics.isOverBudget ? (
-            <motion.div
+            <m.div
               className="h-full w-full rounded-full will-change-transform"
               style={{ originX: 0, backgroundColor: metrics.statusColor }}
               initial={{ scaleX: 0 }}
@@ -184,7 +184,7 @@ export const BudgetCategoryRow: React.FC<BudgetCategoryRowProps> = React.memo(
                 className="h-full overflow-hidden"
                 style={{ flexGrow: metrics.baseSplitRatio, flexBasis: 0 }}
               >
-                <motion.div
+                <m.div
                   className="h-full w-full bg-[#1A73E8] will-change-transform"
                   style={{ originX: 0 }}
                   initial={{ scaleX: 0 }}
@@ -200,7 +200,7 @@ export const BudgetCategoryRow: React.FC<BudgetCategoryRowProps> = React.memo(
                 className="h-full overflow-hidden"
                 style={{ flexGrow: metrics.overrunSplitRatio, flexBasis: 0 }}
               >
-                <motion.div
+                <m.div
                   className="h-full w-full bg-[#D93025] will-change-transform"
                   style={{ originX: 0 }}
                   initial={{ scaleX: 0 }}
@@ -257,7 +257,7 @@ export const BudgetCategoryRow: React.FC<BudgetCategoryRowProps> = React.memo(
             </div>
           )}
         </div>
-      </motion.div>
+      </m.div>
     );
   }
 );

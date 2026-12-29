@@ -1,4 +1,5 @@
 import * as pdfjsLib from 'pdfjs-dist';
+import type { TextItem, TextMarkedContent } from 'pdfjs-dist/types/src/display/api';
 import { StagedTransaction } from '../types/finance';
 import type { AutoRule } from '../utils/categoryMatcher';
 import { extractTransactionsFromPDFLines } from '../utils/pdfLineExtractor';
@@ -73,10 +74,10 @@ self.onmessage = async (e: MessageEvent<WorkerPDFMessage>) => {
       // Group text items by vertical position (Y coordinate with 4px tolerance)
       const lineMap: Map<number, { x: number; text: string }[]> = new Map();
 
-      textContent.items.forEach((item: any) => {
-        if (!item.str || item.str.trim() === '') return;
-        const y = Math.round(item.transform[5]);
-        const x = item.transform[4];
+      textContent.items.forEach((item: TextItem | TextMarkedContent) => {
+        if (!('str' in item) || !item.str || item.str.trim() === '') return;
+        const y = Math.round(Number(item.transform[5]));
+        const x = Number(item.transform[4]);
 
         let foundKey: number | null = null;
         for (const k of lineMap.keys()) {
@@ -116,11 +117,14 @@ self.onmessage = async (e: MessageEvent<WorkerPDFMessage>) => {
       errors,
       rawExtractedText: lines.slice(0, 100).join('\n'),
     } as WorkerPDFResponse);
-  } catch (err: any) {
-    const isPassword = err?.name === 'PasswordException' || /password/i.test(err?.message || '');
+  } catch (err: unknown) {
+    const errObj = err && typeof err === 'object' ? (err as { name?: unknown; message?: unknown }) : null;
+    const errName = err instanceof Error ? err.name : (typeof errObj?.name === 'string' ? errObj.name : undefined);
+    const errMessage = err instanceof Error ? err.message : (typeof errObj?.message === 'string' ? errObj.message : undefined);
+    const isPassword = errName === 'PasswordException' || /password/i.test(errMessage || '');
     const errorMessage = isPassword
       ? 'This PDF statement is password-protected or encrypted. Please decrypt or unlock the file before uploading.'
-      : (err?.message || 'Failed to parse PDF document.');
+      : (errMessage || 'Failed to parse PDF document.');
     self.postMessage({
       type: 'error',
       error: errorMessage,

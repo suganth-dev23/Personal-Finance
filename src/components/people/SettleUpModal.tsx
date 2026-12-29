@@ -1,6 +1,8 @@
 import React, { useState, useMemo } from 'react';
-import { Modal } from '../common/Modal';
-import { useFinance } from '../../context/FinanceContext';
+import { Sheet } from '../ui/Sheet';
+import { useShallow } from 'zustand/react/shallow';
+import { useFinanceStore } from '../../store/useFinanceStore';
+import { usePeerBalances } from '../../store/hooks';
 import { useToast } from '../../context/ToastContext';
 import { Contact, SettlementRecord, Transaction, TransactionType, OwedDirection } from '../../types/finance';
 import { Money } from '../ui';
@@ -9,6 +11,7 @@ import { roundCurrency } from '../../utils/currency';
 import { HandCoins, Link as LinkIcon, Unlink, Search, Check, ChevronDown, ChevronUp } from 'lucide-react';
 import { useSubmitOnce } from '../../hooks/useSubmitOnce';
 import { MAX_AMOUNT, MIN_AMOUNT, MIN_DATE_STRING, getMaxDateString, isValidAmount, isValidDate, roundMoney } from '../../utils/validation';
+import { UpiQrCard } from './UpiQrCard';
 
 interface SettleUpModalProps {
   isOpen: boolean;
@@ -34,10 +37,17 @@ const SettleUpForm: React.FC<SettleUpFormProps> = ({
   const {
     transactions,
     settlements,
-    contactBalances,
     recordSettlement,
     updateSettlement,
-  } = useFinance();
+  } = useFinanceStore(
+    useShallow((s) => ({
+      transactions: s.transactions,
+      settlements: s.settlements,
+      recordSettlement: s.recordSettlement,
+      updateSettlement: s.updateSettlement,
+    }))
+  );
+  const { contactBalances } = usePeerBalances();
 
   const balanceMap = useMemo(() => {
     return new Map(contactBalances.map(b => [b.contactId, b.netAmount]));
@@ -249,6 +259,15 @@ const SettleUpForm: React.FC<SettleUpFormProps> = ({
           </div>
         </div>
 
+        {direction === 'i_owe_them' && contact.upiId && parseFloat(amount) > 0 && (
+          <UpiQrCard
+            upiId={contact.upiId}
+            name={contact.name}
+            amount={parseFloat(amount)}
+            note={note.trim() || 'DhanVeda Settlement'}
+          />
+        )}
+
         <div>
           <div className="flex items-center justify-between mb-1.5">
             <label className="block text-xs font-bold uppercase tracking-wider text-ink-3">
@@ -307,7 +326,7 @@ const SettleUpForm: React.FC<SettleUpFormProps> = ({
             </button>
 
             {selectedTxId && (
-              <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 text-xs font-bold">
+              <span className="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 text-xs font-bold">
                 1 Linked
               </span>
             )}
@@ -445,7 +464,7 @@ export const SettleUpModal: React.FC<SettleUpModalProps> = ({
   if (!contact) return null;
 
   return (
-    <Modal
+    <Sheet
       isOpen={isOpen}
       onClose={onClose}
       title={initialSettlement ? `Edit Settlement with ${contact.name}` : `Settle Up with ${contact.name}`}
@@ -464,6 +483,6 @@ export const SettleUpModal: React.FC<SettleUpModalProps> = ({
           initialSettlement={initialSettlement}
         />
       )}
-    </Modal>
+    </Sheet>
   );
 };

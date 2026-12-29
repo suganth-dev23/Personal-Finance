@@ -1,13 +1,12 @@
 import React from 'react';
 import { ShieldCheck, TrendingUp, TrendingDown, Minus, ChevronRight } from 'lucide-react';
 import { useGamification } from '../../context/GamificationContext';
-import { useFinance } from '../../context/FinanceContext';
-import { AnimatedNumber } from '../common/AnimatedNumber';
+import { useFinanceStore } from '../../store/useFinanceStore';
 import { useAnimatedProgress } from '../../hooks/useAnimatedProgress';
 
 export const HealthGaugeCompact: React.FC = () => {
   const { healthScore, unlockedCount, badges } = useGamification();
-  const { setCurrentView } = useFinance();
+  const setCurrentView = useFinanceStore((s) => s.setCurrentView);
 
   const {
     overallScore,
@@ -63,7 +62,7 @@ export const HealthGaugeCompact: React.FC = () => {
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-500/10 text-amber-700 dark:text-reward border border-amber-500/20 shrink-0">
             <ShieldCheck className="w-2.5 h-2.5" /> Pulse
           </span>
-          <span className={`inline-flex items-center px-1.5 py-0.5 rounded-md text-xs font-bold border shrink-0 ${statusColor}`}>
+          <span className={`inline-flex items-center px-1.5 py-0.5 rounded-lg text-xs font-bold border shrink-0 ${statusColor}`}>
             {grade}
           </span>
         </div>
@@ -96,7 +95,7 @@ export const HealthGaugeCompact: React.FC = () => {
         </div>
         <div className="flex items-baseline gap-1 shrink-0">
           <span className="font-numeric text-xl font-black text-ink-1">
-            <AnimatedNumber value={overallScore} format={n => Math.round(n).toString()} />
+            {Math.round(overallScore)}
           </span>
           <span className="text-xs font-bold text-ink-3 font-numeric">/100</span>
         </div>

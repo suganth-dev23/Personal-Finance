@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { ShieldCheck, Plus, ArrowDownLeft, ArrowUpRight, Sliders, Calendar, Shield } from 'lucide-react';
-import { useFinance } from '../../context/FinanceContext';
+import { useShallow } from 'zustand/react/shallow';
+import { useFinanceStore } from '../../store/useFinanceStore';
+import { useEmergencyFundRunwayMonths } from '../../store/hooks';
 import { formatDate } from '../../utils/date';
-import { AnimatedNumber } from '../common/AnimatedNumber';
+import { AnimatedCurrency } from '../ui/AnimatedCurrency';
 import { useStaggerChildren } from '../../hooks/useStaggerChildren';
 import { EmergencyContributionModal } from './EmergencyContributionModal';
 import { Button, Card, Money, Stat, Progress } from '../ui';
@@ -93,9 +95,14 @@ export const EmergencyFundView: React.FC = () => {
   const { containerRef: metricPillarsRef, getChildStyle } = useStaggerChildren(40);
   const {
     emergencyFund,
-    emergencyFundRunwayMonths,
     updateEmergencySettings,
-  } = useFinance();
+  } = useFinanceStore(
+    useShallow((s) => ({
+      emergencyFund: s.emergencyFund,
+      updateEmergencySettings: s.updateEmergencySettings,
+    }))
+  );
+  const emergencyFundRunwayMonths = useEmergencyFundRunwayMonths();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -144,7 +151,7 @@ export const EmergencyFundView: React.FC = () => {
               </p>
               <div className="flex items-baseline gap-3">
                 <h2 className="text-3xl sm:text-4xl font-black font-numeric tracking-tight text-ink-1">
-                  <AnimatedNumber value={emergencyFund.currentSaved} animateOnMount={true} />
+                  <AnimatedCurrency value={emergencyFund.currentSaved} />
                 </h2>
                 <span className={`text-sm font-semibold ${
                   percentFunded >= 100

@@ -7,12 +7,14 @@ import {
   Clock,
   Zap,
 } from 'lucide-react';
-import { useFinance } from '../../context/FinanceContext';
+import { useShallow } from 'zustand/react/shallow';
+import { useFinanceStore } from '../../store/useFinanceStore';
+import { useGoalsTotals } from '../../store/hooks';
 import { DreamGoal } from '../../types/finance';
 import { formatDate, calculateMonthsDiff, getTodayString } from '../../utils/date';
 import { IconRenderer } from '../common/IconRenderer';
-import { AnimatedNumber } from '../common/AnimatedNumber';
-import { EmptyState } from '../common/EmptyState';
+import { AnimatedCurrency } from '../ui/AnimatedCurrency';
+import { EmptyState } from '../ui/EmptyState';
 import { DreamModal } from './DreamModal';
 import { DreamContributionModal } from './DreamContributionModal';
 import { useStaggerChildren } from '../../hooks/useStaggerChildren';
@@ -22,7 +24,13 @@ import { useToast } from '../../context/ToastContext';
 
 export const DreamsView: React.FC = () => {
   const { containerRef: dreamGridRef, getChildStyle } = useStaggerChildren(60);
-  const { dreams, deleteDream, totalGoalsTarget, totalGoalsSaved } = useFinance();
+  const { dreams, deleteDream } = useFinanceStore(
+    useShallow((s) => ({
+      dreams: s.dreams,
+      deleteDream: s.deleteDream,
+    }))
+  );
+  const { totalGoalsTarget, totalGoalsSaved } = useGoalsTotals();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedDream, setSelectedDream] = useState<DreamGoal | null>(null);
@@ -77,7 +85,7 @@ export const DreamsView: React.FC = () => {
             </p>
             <div className="flex items-baseline gap-3">
               <h2 className="text-3xl sm:text-4xl font-black font-numeric tracking-tight text-ink-1">
-                <AnimatedNumber value={safeTotalGoalsSaved} animateOnMount={true} />
+                <AnimatedCurrency value={safeTotalGoalsSaved} />
               </h2>
               <span className="text-sm font-semibold text-positive">
                 {overallPercent}% reached

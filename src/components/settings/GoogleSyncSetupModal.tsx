@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Modal } from '../common/Modal';
+import { Sheet } from '../ui/Sheet';
 import { googleAuthService } from '../../services/googleAuth';
 import { ExternalLink, Copy, Check, Cloud, Key, ShieldCheck } from 'lucide-react';
 import { copyToClipboard } from '../../utils/clipboard';
@@ -43,7 +43,7 @@ export const GoogleSyncSetupModal: React.FC<GoogleSyncSetupModalProps> = ({
  };
 
  return (
- <Modal isOpen={isOpen} onClose={onClose} title="Google Drive Cloud Sync Setup" maxWidth="2xl">
+ <Sheet isOpen={isOpen} onClose={onClose} title="Google Drive Cloud Sync Setup" maxWidth="2xl">
  <div className="space-y-5 text-sm text-ink-2">
  {/* Intro */}
  <div className="p-4 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 rounded-xl flex items-start gap-3">
@@ -193,6 +193,6 @@ export const GoogleSyncSetupModal: React.FC<GoogleSyncSetupModalProps> = ({
  </div>
  </form>
  </div>
- </Modal>
+ </Sheet>
  );
 };

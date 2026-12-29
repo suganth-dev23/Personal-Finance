@@ -5,6 +5,8 @@
  * Access tokens are held IN-MEMORY ONLY for security (never saved in localStorage or IndexedDB).
  */
 
+import { PREF_KEYS, getPrefRaw, removePref, setPrefRaw } from '../utils/preferencesStorage';
+
 const DRIVE_APPDATA_SCOPE = 'https://www.googleapis.com/auth/drive.appdata email profile openid';
 
 interface TokenClient {
@@ -15,6 +17,21 @@ interface UserProfile {
   email?: string;
   name?: string;
   picture?: string;
+}
+
+interface GoogleTokenResponse {
+  access_token?: string;
+  expires_in?: string | number;
+  error?: string;
+  error_description?: string;
+  error_uri?: string;
+  scope?: string;
+  token_type?: string;
+}
+
+interface GoogleTokenError {
+  type?: string;
+  message?: string;
 }
 
 class GoogleAuthService {
@@ -35,8 +52,8 @@ class GoogleAuthService {
     if (envClientId && typeof envClientId === 'string' && envClientId.trim()) {
       this.clientId = envClientId.trim();
     } else {
-      // Fallback check local override in localStorage
-      const localClientId = localStorage.getItem('dhanveda_google_client_id');
+      // Fallback check local override in preferences storage
+      const localClientId = getPrefRaw(PREF_KEYS.GOOGLE_CLIENT_ID);
       if (localClientId && localClientId.trim()) {
         this.clientId = localClientId.trim();
       }
@@ -50,9 +67,9 @@ class GoogleAuthService {
   public setCustomClientId(clientId: string) {
     this.clientId = clientId.trim();
     if (this.clientId) {
-      localStorage.setItem('dhanveda_google_client_id', this.clientId);
+      setPrefRaw(PREF_KEYS.GOOGLE_CLIENT_ID, this.clientId);
     } else {
-      localStorage.removeItem('dhanveda_google_client_id');
+      removePref(PREF_KEYS.GOOGLE_CLIENT_ID);
     }
     this.tokenClient = null; // Re-initialize with new client ID
   }
@@ -121,10 +138,10 @@ class GoogleAuthService {
       this.tokenClient = window.google.accounts.oauth2.initTokenClient({
         client_id: this.clientId,
         scope: DRIVE_APPDATA_SCOPE,
-        callback: (tokenResponse: any) => {
+        callback: (tokenResponse: GoogleTokenResponse) => {
           this.handleTokenCallback(tokenResponse);
         },
-        error_callback: (err: any) => {
+        error_callback: (err: GoogleTokenError) => {
           console.error('[GoogleAuth] Token client error:', err);
           this.isConnecting = false;
           if (this.connectionTimeoutTimer) {
@@ -149,7 +166,7 @@ class GoogleAuthService {
     this.tokenExpiresAt = null;
   }
 
-  private async handleTokenCallback(tokenResponse: any) {
+  private async handleTokenCallback(tokenResponse: GoogleTokenResponse) {
     this.isConnecting = false;
     if (this.connectionTimeoutTimer) {
       clearTimeout(this.connectionTimeoutTimer);
@@ -168,11 +185,11 @@ class GoogleAuthService {
     if (tokenResponse.access_token) {
       this.accessToken = tokenResponse.access_token;
       // Expires in tokenResponse.expires_in seconds (usually 3599s), convert to ms timestamp
-      const expiresInSeconds = parseInt(tokenResponse.expires_in, 10) || 3500;
+      const expiresInSeconds = parseInt(String(tokenResponse.expires_in ?? ''), 10) || 3500;
       this.tokenExpiresAt = Date.now() + expiresInSeconds * 1000;
 
       // Mark connected in session flag (so app knows to prompt silent refresh on next reload)
-      localStorage.setItem('dhanveda_drive_sync_enabled', 'true');
+      setPrefRaw(PREF_KEYS.DRIVE_SYNC_ENABLED, 'true');
 
       // Fetch user profile for UI
       try {
@@ -232,15 +249,16 @@ class GoogleAuthService {
         this.tokenClient!.requestAccessToken({
           prompt: interactive ? 'consent' : '',
         });
-      } catch (err: any) {
+      } catch (err: unknown) {
         this.isConnecting = false;
         if (this.connectionTimeoutTimer) {
           clearTimeout(this.connectionTimeoutTimer);
           this.connectionTimeoutTimer = null;
         }
+        const errorObj = err instanceof Error ? err : new Error(String(err));
         const toReject = [...this.pendingRequests];
         this.pendingRequests = [];
-        toReject.forEach(r => r.reject(err));
+        toReject.forEach(r => r.reject(errorObj));
       }
     });
   }
@@ -279,7 +297,7 @@ class GoogleAuthService {
   }
 
   public isSyncEnabled(): boolean {
-    return localStorage.getItem('dhanveda_drive_sync_enabled') === 'true';
+    return getPrefRaw(PREF_KEYS.DRIVE_SYNC_ENABLED) === 'true';
   }
 
   public getUserProfile(): UserProfile | null {
@@ -324,7 +342,7 @@ class GoogleAuthService {
     this.accessToken = null;
     this.tokenExpiresAt = null;
     this.userProfile = null;
-    localStorage.removeItem('dhanveda_drive_sync_enabled');
+    removePref(PREF_KEYS.DRIVE_SYNC_ENABLED);
     this.notifyListeners(false, null);
   }
 

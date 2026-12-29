@@ -13,7 +13,8 @@ import {
  Receipt,
  FileCheck,
 } from 'lucide-react';
-import { useFinance } from '../../context/FinanceContext';
+import { useShallow } from 'zustand/react/shallow';
+import { useFinanceStore } from '../../store/useFinanceStore';
 import { SettlementRecord, Contact } from '../../types/finance';
 import { formatINR } from '../../utils/currency';
 import { Money } from '../ui';
@@ -40,7 +41,15 @@ export const SettlementHistoryView: React.FC<SettlementHistoryViewProps> = () =>
  transactions,
  deleteSettlement,
  linkSettlementToTransaction,
- } = useFinance();
+ } = useFinanceStore(
+ useShallow((s) => ({
+ settlements: s.settlements,
+ contacts: s.contacts,
+ transactions: s.transactions,
+ deleteSettlement: s.deleteSettlement,
+ linkSettlementToTransaction: s.linkSettlementToTransaction,
+ }))
+ );
 
  const [searchQuery, setSearchQuery] = useState('');
  const [selectedContactId, setSelectedContactId] = useState<string>('all');

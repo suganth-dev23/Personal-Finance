@@ -3,6 +3,7 @@
  */
 
 import { PaymentMethod } from '../types/finance';
+import { PREF_KEYS, getPrefJSON, setPrefJSON } from './preferencesStorage';
 
 export interface KeywordRule {
   keywords: string[];
@@ -22,27 +23,13 @@ export interface AutoRule {
   enabled: boolean;
 }
 
-const CUSTOM_RULES_KEY = 'dhanveda_custom_auto_rules';
-
 export function getCustomAutoRules(): AutoRule[] {
-  try {
-    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(CUSTOM_RULES_KEY) : null;
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
+  const parsed = getPrefJSON<unknown>(PREF_KEYS.CUSTOM_AUTO_RULES, []);
+  return Array.isArray(parsed) ? (parsed as AutoRule[]) : [];
 }
 
 export function saveCustomAutoRules(rules: AutoRule[]): void {
-  try {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(CUSTOM_RULES_KEY, JSON.stringify(rules));
-    }
-  } catch (e) {
-    console.error('Failed to save custom auto rules', e);
-  }
+  setPrefJSON(PREF_KEYS.CUSTOM_AUTO_RULES, rules);
 }
 
 export const DEFAULT_CATEGORY_RULES: KeywordRule[] = [

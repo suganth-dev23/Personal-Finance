@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Plus, Edit3, Trash2, Layers } from 'lucide-react';
-import { useFinance } from '../../context/FinanceContext';
+import { useShallow } from 'zustand/react/shallow';
+import { useFinanceStore } from '../../store/useFinanceStore';
+import { useCategorySpendingThisMonth } from '../../store/hooks';
 import { Category } from '../../types/finance';
 import { IconRenderer } from '../common/IconRenderer';
 import { CategoryModal } from './CategoryModal';
@@ -12,11 +14,17 @@ import { Button, Card, Money, Stat } from '../ui';
 export const CategoriesView: React.FC = () => {
  const { containerRef: catGridRef, getChildStyle } = useStaggerChildren(40);
  const {
- categories,
- transactions,
- deleteCategory,
- categorySpendingThisMonth,
- } = useFinance();
+   categories,
+   transactions,
+   deleteCategory,
+ } = useFinanceStore(
+   useShallow((s) => ({
+     categories: s.categories,
+     transactions: s.transactions,
+     deleteCategory: s.deleteCategory,
+   }))
+ );
+ const categorySpendingThisMonth = useCategorySpendingThisMonth();
 
  const [isModalOpen, setIsModalOpen] = useState(false);
  const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);

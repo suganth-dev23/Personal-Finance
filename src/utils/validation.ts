@@ -12,22 +12,24 @@ export function roundMoney(n: number): number {
   return Math.round(n * 100) / 100;
 }
 
-export function isValidAmount(amount: any, allowZero: boolean = false): boolean {
-  if (typeof amount !== 'number') {
-    amount = parseFloat(amount);
-  }
-  if (!Number.isFinite(amount) || amount > MAX_AMOUNT) {
+export function isValidAmount(amount: unknown, allowZero: boolean = false): boolean {
+  const num = typeof amount === 'number'
+    ? amount
+    : typeof amount === 'string'
+      ? parseFloat(amount)
+      : NaN;
+  if (!Number.isFinite(num) || num > MAX_AMOUNT) {
     return false;
   }
-  if (allowZero ? amount < 0 : amount <= 0) {
+  if (allowZero ? num < 0 : num <= 0) {
     return false;
   }
-  const rounded = roundMoney(amount);
+  const rounded = roundMoney(num);
   const min = allowZero ? 0 : MIN_AMOUNT;
   return rounded >= min && rounded <= MAX_AMOUNT;
 }
 
-export function isValidDate(dateStr: any): boolean {
+export function isValidDate(dateStr: unknown): boolean {
   if (typeof dateStr !== 'string') return false;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return false;
   const [yearStr, monthStr, dayStr] = dateStr.split('-');

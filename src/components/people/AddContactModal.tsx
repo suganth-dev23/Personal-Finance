@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Modal } from '../common/Modal';
-import { useFinance } from '../../context/FinanceContext';
+import { Sheet } from '../ui/Sheet';
+import { useShallow } from 'zustand/react/shallow';
+import { useFinanceStore } from '../../store/useFinanceStore';
 import { useToast } from '../../context/ToastContext';
 import { UserPlus, AlertCircle } from 'lucide-react';
 import { useSubmitOnce } from '../../hooks/useSubmitOnce';
+import { isValidUpiId } from '../../utils/upiHelpers';
 
 interface AddContactModalProps {
   isOpen: boolean;
@@ -11,11 +13,17 @@ interface AddContactModalProps {
 }
 
 export const AddContactModal: React.FC<AddContactModalProps> = ({ isOpen, onClose }) => {
-  const { contacts, addContact } = useFinance();
+  const { contacts, addContact } = useFinanceStore(
+    useShallow((s) => ({
+      contacts: s.contacts,
+      addContact: s.addContact,
+    }))
+  );
   const { showToast } = useToast();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
+  const [upiId, setUpiId] = useState('');
   const [notes, setNotes] = useState('');
   const [error, setError] = useState<string | null>(null);
   const { isSubmitting, startSubmit, reset } = useSubmitOnce();
@@ -32,6 +40,7 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({ isOpen, onClos
       setName('');
       setPhone('');
       setEmail('');
+      setUpiId('');
       setNotes('');
       setError(null);
     }
@@ -87,10 +96,23 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({ isOpen, onClos
       sanitizedEmail = trimmedEmail.toLowerCase();
     }
 
+    // UPI ID validation (optional)
+    let sanitizedUpiId: string | undefined = undefined;
+    const trimmedUpi = upiId.trim();
+    if (trimmedUpi) {
+      if (!isValidUpiId(trimmedUpi)) {
+        setError('Please enter a valid UPI ID (e.g. rahul@okhdfcbank).');
+        reset();
+        return;
+      }
+      sanitizedUpiId = trimmedUpi;
+    }
+
     addContact({
       name: trimmedName,
       phone: sanitizedPhone,
       email: sanitizedEmail,
+      upiId: sanitizedUpiId,
       notes: notes.trim() || undefined,
     });
     showToast('success', 'Contact Added', `${trimmedName} added to contacts.`);
@@ -98,6 +120,7 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({ isOpen, onClos
     setName('');
     setPhone('');
     setEmail('');
+    setUpiId('');
     setNotes('');
     setError(null);
     onClose();
@@ -107,13 +130,14 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({ isOpen, onClos
     setName('');
     setPhone('');
     setEmail('');
+    setUpiId('');
     setNotes('');
     setError(null);
     onClose();
   };
 
   return (
-    <Modal
+    <Sheet
       isOpen={isOpen}
       onClose={handleClose}
       title="Add New Person"
@@ -181,13 +205,29 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({ isOpen, onClos
 
         <div>
           <label className="block text-xs font-bold uppercase tracking-wider text-ink-3 mb-1.5">
-            Notes / UPI ID (Optional)
+            UPI ID (Optional)
+          </label>
+          <input
+            type="text"
+            value={upiId}
+            onChange={e => {
+              setUpiId(e.target.value);
+              if (error) setError(null);
+            }}
+            placeholder="e.g. rahul@okhdfcbank"
+            className="w-full rounded-xl border border-line bg-sunken px-3.5 py-2.5 text-sm text-ink-1 focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label className="block text-xs font-bold uppercase tracking-wider text-ink-3 mb-1.5">
+            Notes (Optional)
           </label>
           <input
             type="text"
             value={notes}
             onChange={e => setNotes(e.target.value)}
-            placeholder="e.g. rahul@okhdfcbank or Flat 302 split"
+            placeholder="e.g. Flat 302 roommate split"
             className="w-full rounded-xl border border-line bg-sunken px-3.5 py-2.5 text-sm text-ink-1 focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none"
           />
         </div>
@@ -212,6 +252,6 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({ isOpen, onClos
           </button>
         </div>
       </form>
-    </Modal>
+    </Sheet>
   );
 };

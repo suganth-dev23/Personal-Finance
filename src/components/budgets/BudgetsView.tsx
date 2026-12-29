@@ -1,14 +1,15 @@
 import React, { useState, useCallback } from 'react';
 import { Plus, PieChart } from 'lucide-react';
-import { motion } from 'framer-motion';
-import { useFinance } from '../../context/FinanceContext';
+import { m } from 'framer-motion';
+import { useShallow } from 'zustand/react/shallow';
+import { useFinanceStore } from '../../store/useFinanceStore';
 import { Budget, BudgetCategoryItem } from '../../types/finance';
 import { BudgetModal } from './BudgetModal';
 import { Button, Card, Stat } from '../ui';
 import { AnimatedCurrency } from '../ui/AnimatedCurrency';
 import { useBudgetCategoriesSelector } from '../../hooks/useFinanceData';
-import { BudgetByCategory } from '../budget/BudgetByCategory';
-import { RebalanceBudgetModal } from '../budget/RebalanceBudgetModal';
+import { BudgetByCategory } from './BudgetByCategory';
+import { RebalanceBudgetModal } from './RebalanceBudgetModal';
 import { CashFlowChart } from '../dashboard/CashFlowChart';
 import { SPRING_FLUID, SPRING_BOUNCY } from '../../lib/motion-tokens';
 import { useToast } from '../../context/ToastContext';
@@ -29,7 +30,13 @@ export const BudgetsView: React.FC = () => {
     budgets,
     deleteBudget,
     setBudgetForCategory,
-  } = useFinance();
+  } = useFinanceStore(
+    useShallow((s) => ({
+      budgets: s.budgets,
+      deleteBudget: s.deleteBudget,
+      setBudgetForCategory: s.setBudgetForCategory,
+    }))
+  );
   const { showToast } = useToast();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -182,7 +189,7 @@ export const BudgetsView: React.FC = () => {
             className="relative h-3 w-full overflow-hidden rounded-full bg-sunken contain-paint"
           >
             {!aggregateMetrics.isOverBudget ? (
-              <motion.div
+              <m.div
                 className="h-full w-full rounded-full will-change-transform"
                 style={{ originX: 0, backgroundColor: aggregateMetrics.statusColor }}
                 initial={{ scaleX: 0 }}
@@ -195,7 +202,7 @@ export const BudgetsView: React.FC = () => {
                   className="h-full overflow-hidden"
                   style={{ flexGrow: aggregateMetrics.baseSplitRatio, flexBasis: 0 }}
                 >
-                  <motion.div
+                  <m.div
                     className="h-full w-full bg-[#1A73E8] will-change-transform"
                     style={{ originX: 0 }}
                     initial={{ scaleX: 0 }}
@@ -211,7 +218,7 @@ export const BudgetsView: React.FC = () => {
                   className="h-full overflow-hidden"
                   style={{ flexGrow: aggregateMetrics.overrunSplitRatio, flexBasis: 0 }}
                 >
-                  <motion.div
+                  <m.div
                     className="h-full w-full bg-[#D93025] will-change-transform"
                     style={{ originX: 0 }}
                     initial={{ scaleX: 0 }}

@@ -15,9 +15,14 @@ import {
   Plus,
   Users,
   Trophy,
+  Landmark,
+  FileText,
 } from 'lucide-react';
-import { motion } from 'framer-motion';
-import { useFinance, AppView } from '../../context/FinanceContext';
+import { m } from 'framer-motion';
+import { useShallow } from 'zustand/react/shallow';
+import { useFinanceStore } from '../../store/useFinanceStore';
+import { useTotalBalance } from '../../store/hooks';
+import type { AppView } from '../../store/types';
 import { useGamification } from '../../context/GamificationContext';
 import { AnimatedCurrency } from '../ui/AnimatedCurrency';
 import { useAnimatedProgress } from '../../hooks/useAnimatedProgress';
@@ -41,6 +46,7 @@ const NAV_SECTIONS: NavSection[] = [
   {
     title: 'Money',
     items: [
+      { id: 'accounts', label: 'Accounts & Cards', icon: Landmark },
       { id: 'transactions', label: 'Transactions', icon: Receipt },
       { id: 'budgets', label: 'Budgets', icon: PieChart },
       { id: 'recurring', label: 'Recurring Payments', icon: CalendarClock },
@@ -55,6 +61,7 @@ const NAV_SECTIONS: NavSection[] = [
     title: 'Grow',
     items: [
       { id: 'investments', label: 'Investments', icon: TrendingUp },
+      { id: 'tax', label: 'Tax & FY Summary', icon: FileText },
       { id: 'dreams', label: 'Goals & Dreams', icon: Target },
       { id: 'emergency', label: 'Emergency Fund', icon: ShieldCheck },
     ],
@@ -73,8 +80,16 @@ interface SidebarProps {
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({ onOpenAddTx }) => {
-  const { currentView, setCurrentView, darkMode, setDarkMode, totalBalance } =
-    useFinance();
+  const { currentView, setCurrentView, darkMode, setDarkMode } =
+    useFinanceStore(
+      useShallow((s) => ({
+        currentView: s.currentView,
+        setCurrentView: s.setCurrentView,
+        darkMode: s.darkMode,
+        setDarkMode: s.setDarkMode,
+      }))
+    );
+  const totalBalance = useTotalBalance();
   const { levelInfo, totalXP } = useGamification();
   const { displayPercent: progressPercent } = useAnimatedProgress(
     levelInfo.progress
@@ -217,7 +232,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenAddTx }) => {
                   }`}
                 >
                   {isActive && (
-                    <motion.span
+                    <m.span
                       layoutId="sidebar-active-nav-pill"
                       transition={SPRING_SNAPPY}
                       className="absolute inset-0 -z-10 rounded-xl bg-primary-tint shadow-xs border border-primary/20"
@@ -257,7 +272,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenAddTx }) => {
             }`}
           >
             {currentView === 'settings' && (
-              <motion.span
+              <m.span
                 layoutId="sidebar-active-nav-pill"
                 transition={SPRING_SNAPPY}
                 className="absolute inset-0 -z-10 rounded-xl bg-primary-tint shadow-xs border border-primary/20"

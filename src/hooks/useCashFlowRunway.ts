@@ -1,6 +1,10 @@
 import { useMemo } from 'react';
-import { Transaction } from '../types/finance';
+import { Account, RecurringPayment, Transaction } from '../types/finance';
 import { getMonthKey } from '../utils/date';
+import {
+  projectDailyCashFlowRunway,
+  type RunwayProjectionResult,
+} from '../utils/runwayProjection';
 
 export type RunwayStatus = 'sustainable' | 'abundant' | 'healthy' | 'moderate' | 'critical';
 
@@ -15,20 +19,36 @@ export interface CashFlowRunwayResult {
   statusLabel: string;
   statusColor: string;
   totalLiquidBalance: number;
+  projection30: RunwayProjectionResult;
+  projection90: RunwayProjectionResult;
+}
+
+export interface UseCashFlowRunwayOptions {
+  recurringPayments?: readonly RecurringPayment[];
+  accounts?: readonly Account[];
+  creditCardDuesByAccountId?: Map<string, number>;
+  safetyBuffer?: number;
 }
 
 /**
- * Hook to estimate months of cash-flow runway based on historical monthly burn rate and current balance.
+ * Hook to estimate months of cash-flow runway and daily 30/90-day projected balances
+ * combining liquid balances, scheduled recurring bills, credit card dues, and rolling 90d spend.
  */
 export function useCashFlowRunway(
   transactions: Transaction[],
-  currentBalance: number
+  currentBalance: number,
+  options?: UseCashFlowRunwayOptions
 ): CashFlowRunwayResult {
+  const recurringPayments = options?.recurringPayments;
+  const accounts = options?.accounts;
+  const creditCardDuesByAccountId = options?.creditCardDuesByAccountId;
+  const safetyBuffer = options?.safetyBuffer;
+
   return useMemo(() => {
     const monthlyData: Record<string, { income: number; expense: number }> = {};
 
     (transactions || []).forEach(tx => {
-      if (!tx) return;
+      if (!tx || tx.kind === 'transfer') return;
       const ym = getMonthKey(tx.date);
       if (!ym) return;
       if (!monthlyData[ym]) {
@@ -114,6 +134,25 @@ export function useCashFlowRunway(
       }
     }
 
+    const projection30 = projectDailyCashFlowRunway({
+      startingLiquidBalance: liquidBalance,
+      transactions,
+      recurringPayments,
+      accounts,
+      creditCardDuesByAccountId,
+      horizonDays: 30,
+      safetyBuffer,
+    });
+    const projection90 = projectDailyCashFlowRunway({
+      startingLiquidBalance: liquidBalance,
+      transactions,
+      recurringPayments,
+      accounts,
+      creditCardDuesByAccountId,
+      horizonDays: 90,
+      safetyBuffer,
+    });
+
     return {
       averageMonthlyIncome,
       averageMonthlyExpense,
@@ -125,6 +164,8 @@ export function useCashFlowRunway(
       statusLabel,
       statusColor,
       totalLiquidBalance: liquidBalance,
+      projection30,
+      projection90,
     };
-  }, [transactions, currentBalance]);
+  }, [transactions, currentBalance, recurringPayments, accounts, creditCardDuesByAccountId, safetyBuffer]);
 }

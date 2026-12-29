@@ -4,7 +4,15 @@ import { ALL_BADGES, BadgeEvaluationContext } from '../constants/badges';
 import { calculateFinancialHealthScore } from '../utils/scoreCalculator';
 import { getGamificationState, saveGamificationState } from '../utils/db';
 import { getTodayString } from '../utils/date';
-import { useFinance } from './FinanceContext';
+import { useShallow } from 'zustand/react/shallow';
+import { useFinanceStore } from '../store/useFinanceStore';
+import {
+  useCategorySpendingThisMonth,
+  useEmergencyFundRunwayMonths,
+  useInvestmentMetrics,
+  useMonthlyMetrics,
+  usePeerBalances,
+} from '../store/hooks';
 import { GamificationContext, LevelInfo } from './GamificationContextDefs';
 
 const LEVEL_THRESHOLDS = [0, 250, 600, 1200, 2000, 3000, 4500, 6500, 9000, 12000];
@@ -34,23 +42,35 @@ export const GamificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
  const {
  transactions,
  budgets,
- categorySpendingThisMonth,
  dreams,
  emergencyFund,
- emergencyFundRunwayMonths,
  investments,
- totalInvestmentValue,
- totalInvestmentGainLoss,
  recurringPaymentLogs,
  settlements,
  isDriveConnected,
- currentMonthSavingsRate,
- totalIOwe,
- totalOwedToMe,
  subscribeFinanceEvent,
  emitFinanceEvent,
  isInitialized,
- } = useFinance();
+ } = useFinanceStore(
+ useShallow((s) => ({
+ transactions: s.transactions,
+ budgets: s.budgets,
+ dreams: s.dreams,
+ emergencyFund: s.emergencyFund,
+ investments: s.investments,
+ recurringPaymentLogs: s.recurringPaymentLogs,
+ settlements: s.settlements,
+ isDriveConnected: s.isDriveConnected,
+ subscribeFinanceEvent: s.subscribeFinanceEvent,
+ emitFinanceEvent: s.emitFinanceEvent,
+ isInitialized: s.isInitialized,
+ }))
+ );
+ const categorySpendingThisMonth = useCategorySpendingThisMonth();
+ const emergencyFundRunwayMonths = useEmergencyFundRunwayMonths();
+ const { totalInvestmentValue, totalInvestmentGainLoss } = useInvestmentMetrics();
+ const { currentMonthSavingsRate } = useMonthlyMetrics();
+ const { totalIOwe, totalOwedToMe } = usePeerBalances();
 
  const [streak, setStreak] = useState<StreakData>(INITIAL_STREAK);
   const streakRef = useRef<StreakData>(INITIAL_STREAK);

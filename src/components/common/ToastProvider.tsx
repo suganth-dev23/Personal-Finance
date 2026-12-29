@@ -2,7 +2,7 @@ import { generateId } from '../../utils/id';
 import React, { useState, useCallback, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { ToastCard, ToastItem, ToastVariant } from './Toast';
-import { useFinance } from '../../context/FinanceContext';
+import { useFinanceStore } from '../../store/useFinanceStore';
 import { mapFinanceEventToFeedback } from '../../constants/feedbackManifest';
 import { ToastContext } from '../../context/ToastContext';
 
@@ -12,7 +12,7 @@ interface ToastProviderProps {
 
 export const ToastProvider: React.FC<ToastProviderProps> = ({ children }) => {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
-  const { subscribeFinanceEvent } = useFinance();
+  const subscribeFinanceEvent = useFinanceStore((s) => s.subscribeFinanceEvent);
 
   const dismissToast = useCallback((id: string) => {
     setToasts(prev => prev.filter(t => t.id !== id));
@@ -45,7 +45,7 @@ export const ToastProvider: React.FC<ToastProviderProps> = ({ children }) => {
     const unsubscribe = subscribeFinanceEvent((event) => {
       const feedback = mapFinanceEventToFeedback(event);
       if (feedback) {
-        const isCalmMode = typeof window !== 'undefined' && localStorage.getItem('dhanveda_calm_mode') === 'true';
+        const isCalmMode = useFinanceStore.getState().calmMode;
         if (feedback.triggerConfetti && !isCalmMode) {
           feedback.triggerConfetti();
         }

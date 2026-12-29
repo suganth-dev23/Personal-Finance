@@ -1,11 +1,12 @@
-let confettiPromise: Promise<any> | null = null;
-function getConfetti(): Promise<any> {
+let confettiPromise: Promise<typeof import('canvas-confetti')> | null = null;
+function getConfetti(): Promise<typeof import('canvas-confetti')> {
   if (!confettiPromise) {
     confettiPromise = import('canvas-confetti').then(m => m.default || m);
   }
   return confettiPromise;
 }
 import { getPrefersReducedMotion } from '../hooks/useReducedMotion';
+import { PREF_KEYS, getPrefRaw } from './preferencesStorage';
 
 const GOLD_PALETTE = ['#F5B742', '#F59E0B', '#FBBF24', '#D97706', '#FEF3C7', '#FFFFFF'];
 const WEALTH_PALETTE = ['#10B981', '#059669', '#F5B742', '#3B82F6', '#8B5CF6'];
@@ -35,12 +36,7 @@ function canTriggerSparkle(): boolean {
 }
 
 export function isCalmMode(): boolean {
-  if (typeof window === 'undefined') return false;
-  try {
-    return localStorage.getItem('dhanveda_calm_mode') === 'true';
-  } catch {
-    return false;
-  }
+  return getPrefRaw(PREF_KEYS.CALM_MODE) === 'true';
 }
 
 

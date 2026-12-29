@@ -23,7 +23,7 @@ export const ViewSkeleton: React.FC<ViewSkeletonProps> = ({ view = 'dashboard' }
             </div>
             <div className="h-10 w-32 bg-sunken rounded-xl" />
           </div>
-          <div className="h-3 w-64 bg-sunken/70 rounded-md" />
+          <div className="h-3 w-64 bg-sunken/70 rounded-lg" />
         </div>
 
         {/* Filter / Chips Bar */}
@@ -39,8 +39,8 @@ export const ViewSkeleton: React.FC<ViewSkeletonProps> = ({ view = 'dashboard' }
         {/* Table Rows Skeleton */}
         <div className={`${SHIMMER_BASE} rounded-2xl p-6 space-y-4`}>
           <div className="flex items-center justify-between pb-3 border-b border-line">
-            <div className="h-4 w-28 bg-sunken rounded-md" />
-            <div className="h-4 w-20 bg-sunken rounded-md" />
+            <div className="h-4 w-28 bg-sunken rounded-lg" />
+            <div className="h-4 w-20 bg-sunken rounded-lg" />
           </div>
           <div className="space-y-3">
             {[1, 2, 3, 4, 5, 6].map(i => (
@@ -51,11 +51,11 @@ export const ViewSkeleton: React.FC<ViewSkeletonProps> = ({ view = 'dashboard' }
                 <div className="flex items-center gap-3">
                   <div className="w-9 h-9 rounded-xl bg-line" />
                   <div className="space-y-1.5">
-                    <div className="h-3.5 w-32 bg-line rounded-md" />
-                    <div className="h-2.5 w-20 bg-line/60 rounded-md" />
+                    <div className="h-3.5 w-32 bg-line rounded-lg" />
+                    <div className="h-2.5 w-20 bg-line/60 rounded-lg" />
                   </div>
                 </div>
-                <div className="h-4 w-20 bg-line rounded-md" />
+                <div className="h-4 w-20 bg-line rounded-lg" />
               </div>
             ))}
           </div>
@@ -97,8 +97,8 @@ export const ViewSkeleton: React.FC<ViewSkeletonProps> = ({ view = 'dashboard' }
                 <div className="flex items-center gap-3">
                   <div className="w-12 h-12 rounded-2xl bg-sunken" />
                   <div className="space-y-1.5">
-                    <div className="h-4 w-28 bg-sunken rounded-md" />
-                    <div className="h-3 w-20 bg-sunken/70 rounded-md" />
+                    <div className="h-4 w-28 bg-sunken rounded-lg" />
+                    <div className="h-3 w-20 bg-sunken/70 rounded-lg" />
                   </div>
                 </div>
                 <div className="w-6 h-6 rounded-xl bg-sunken" />
@@ -106,8 +106,8 @@ export const ViewSkeleton: React.FC<ViewSkeletonProps> = ({ view = 'dashboard' }
               <div className="space-y-2 pt-4">
                 <div className="h-2 w-full bg-sunken rounded-full" />
                 <div className="flex justify-between items-center">
-                  <div className="h-3 w-16 bg-sunken/70 rounded-md" />
-                  <div className="h-3 w-12 bg-sunken/70 rounded-md" />
+                  <div className="h-3 w-16 bg-sunken/70 rounded-lg" />
+                  <div className="h-3 w-12 bg-sunken/70 rounded-lg" />
                 </div>
               </div>
             </div>
@@ -126,17 +126,17 @@ export const ViewSkeleton: React.FC<ViewSkeletonProps> = ({ view = 'dashboard' }
             <div className="h-4 w-40 bg-sunken rounded-xl" />
             <div className="h-8 w-60 bg-sunken rounded-xl" />
           </div>
-          <div className="h-3 w-72 bg-sunken/70 rounded-md" />
+          <div className="h-3 w-72 bg-sunken/70 rounded-lg" />
         </div>
         <div className={`${SHIMMER_BASE} rounded-2xl p-6 space-y-4`}>
-          <div className="h-5 w-48 bg-sunken rounded-md" />
+          <div className="h-5 w-48 bg-sunken rounded-lg" />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
             <div className="h-24 bg-sunken/40 rounded-2xl p-4" />
             <div className="h-24 bg-sunken/40 rounded-2xl p-4" />
           </div>
         </div>
         <div className={`${SHIMMER_BASE} rounded-2xl p-6 space-y-4`}>
-          <div className="h-5 w-40 bg-sunken rounded-md" />
+          <div className="h-5 w-40 bg-sunken rounded-lg" />
           <div className="h-32 bg-sunken/40 rounded-2xl p-4" />
         </div>
       </div>
@@ -154,12 +154,12 @@ export const ViewSkeleton: React.FC<ViewSkeletonProps> = ({ view = 'dashboard' }
             className={`${SHIMMER_BASE} h-32 rounded-2xl p-6 flex flex-col justify-between`}
           >
             <div className="flex items-center justify-between">
-              <div className="h-3.5 w-24 bg-sunken rounded-md" />
+              <div className="h-3.5 w-24 bg-sunken rounded-lg" />
               <div className="w-8 h-8 bg-sunken rounded-xl" />
             </div>
             <div className="space-y-2">
-              <div className="h-6 w-36 bg-sunken rounded-md" />
-              <div className="h-2.5 w-20 bg-sunken/80 rounded-md" />
+              <div className="h-6 w-36 bg-sunken rounded-lg" />
+              <div className="h-2.5 w-20 bg-sunken/80 rounded-lg" />
             </div>
           </div>
         ))}
@@ -169,7 +169,7 @@ export const ViewSkeleton: React.FC<ViewSkeletonProps> = ({ view = 'dashboard' }
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className={`${SHIMMER_BASE} lg:col-span-7 h-80 rounded-2xl p-6 space-y-4`}>
           <div className="flex items-center justify-between">
-            <div className="h-4 w-48 bg-sunken rounded-md" />
+            <div className="h-4 w-48 bg-sunken rounded-lg" />
             <div className="h-6 w-24 bg-sunken rounded-full" />
           </div>
           <div className="h-56 w-full bg-sunken/40 rounded-2xl flex items-end gap-3 p-4">
@@ -183,7 +183,7 @@ export const ViewSkeleton: React.FC<ViewSkeletonProps> = ({ view = 'dashboard' }
         </div>
 
         <div className={`${SHIMMER_BASE} lg:col-span-5 h-80 rounded-2xl p-6 space-y-4`}>
-          <div className="h-4 w-36 bg-sunken rounded-md" />
+          <div className="h-4 w-36 bg-sunken rounded-lg" />
           <div className="h-56 w-full bg-sunken/40 rounded-2xl flex items-center justify-center">
             <div className="w-32 h-32 rounded-full border-8 border-line border-t-reward-fill animate-spin motion-reduce:animate-none" />
           </div>
@@ -192,7 +192,7 @@ export const ViewSkeleton: React.FC<ViewSkeletonProps> = ({ view = 'dashboard' }
 
       {/* Bottom Table / Cards Placeholder */}
       <div className={`${SHIMMER_BASE} h-64 rounded-2xl p-6 space-y-4`}>
-        <div className="h-4 w-40 bg-sunken rounded-md" />
+        <div className="h-4 w-40 bg-sunken rounded-lg" />
         <div className="space-y-3 pt-2">
           {[1, 2, 3].map(i => (
             <div key={i} className="h-12 w-full bg-sunken/50 rounded-xl" />

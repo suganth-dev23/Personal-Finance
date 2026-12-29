@@ -53,8 +53,12 @@ export interface CashFlow {
 export function calculateXIRR(cashFlows: CashFlow[]): number | null {
   if (!cashFlows || cashFlows.length < 2) return null;
 
-  // Filter valid entries
-  const valid = cashFlows.filter(cf => Number.isFinite(cf.amount) && cf.amount !== 0 && cf.date);
+  // Filter valid entries with parseable dates
+  const valid = cashFlows.filter((cf) => {
+    if (!Number.isFinite(cf.amount) || cf.amount === 0 || !cf.date) return false;
+    const ms = new Date(cf.date).getTime();
+    return Number.isFinite(ms);
+  });
   if (valid.length < 2) return null;
 
   const hasInflow = valid.some(cf => cf.amount > 0);
@@ -62,9 +66,9 @@ export function calculateXIRR(cashFlows: CashFlow[]): number | null {
   if (!hasInflow || !hasOutflow) return null;
 
   // Sort cashflows chronologically
-  const sorted = [...valid].sort((a, b) => a.date.localeCompare(b.date));
+  const sorted = [...valid].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
   const t0 = new Date(sorted[0].date).getTime();
-  if (isNaN(t0)) return null;
+  if (!Number.isFinite(t0)) return null;
 
   const msPerYear = 365.25 * 24 * 60 * 60 * 1000;
   const flows = sorted.map(cf => ({
@@ -74,7 +78,7 @@ export function calculateXIRR(cashFlows: CashFlow[]): number | null {
 
   // Total timespan must be at least 30 days (~0.08 years)
   const maxYears = flows[flows.length - 1].years;
-  if (maxYears < 0.08) return null;
+  if (!Number.isFinite(maxYears) || maxYears < 0.08) return null;
 
   const npv = (r: number) => {
     let sum = 0;
@@ -103,8 +107,9 @@ export function calculateXIRR(cashFlows: CashFlow[]): number | null {
 
   for (let i = 0; i < maxIter; i++) {
     const val = npv(r);
+    if (!Number.isFinite(val)) break;
     if (Math.abs(val) < tol) {
-      return r * 100;
+      return Number.isFinite(r * 100) ? r * 100 : null;
     }
     const deriv = dNpv(r);
     if (!Number.isFinite(deriv) || Math.abs(deriv) < 1e-10) {
@@ -112,11 +117,11 @@ export function calculateXIRR(cashFlows: CashFlow[]): number | null {
     }
     const nextR = r - val / deriv;
     // Bound the search
-    if (nextR <= -0.999 || nextR > 50 || isNaN(nextR)) {
+    if (nextR <= -0.999 || nextR > 50 || !Number.isFinite(nextR)) {
       break;
     }
     if (Math.abs(nextR - r) < tol) {
-      return nextR * 100;
+      return Number.isFinite(nextR * 100) ? nextR * 100 : null;
     }
     r = nextR;
   }
@@ -131,6 +136,7 @@ export function calculateXIRR(cashFlows: CashFlow[]): number | null {
     for (let i = 0; i < 60; i++) {
       const mid = (low + high) / 2;
       const valMid = npv(mid);
+      if (!Number.isFinite(valMid)) break;
       if (Math.abs(valMid) < tol) return mid * 100;
       if (valLow * valMid < 0) {
         high = mid;
@@ -140,14 +146,39 @@ export function calculateXIRR(cashFlows: CashFlow[]): number | null {
         valLow = valMid;
       }
     }
-    return ((low + high) / 2) * 100;
+    const finalRate = ((low + high) / 2) * 100;
+    return Number.isFinite(finalRate) ? finalRate : null;
   }
 
   return null;
 }
 
+function normalizeDateString(dateStr?: string): string | null {
+  if (!dateStr || !dateStr.trim()) return null;
+  const normalized = dateStr.includes('T') ? dateStr.split('T')[0] : dateStr.trim();
+  return Number.isFinite(new Date(normalized).getTime()) ? normalized : null;
+}
+
+function getEarliestValidDate(
+  inv: { startDate?: string; createdAt?: string; lastUpdated?: string },
+  logDates: string[]
+): string | null {
+  const candidates = [
+    normalizeDateString(inv.startDate),
+    normalizeDateString(inv.createdAt),
+    ...logDates.map(normalizeDateString),
+    normalizeDateString(inv.lastUpdated),
+  ].filter((d): d is string => d !== null);
+
+  if (candidates.length === 0) return null;
+  candidates.sort((a, b) => new Date(a).getTime() - new Date(b).getTime());
+  return candidates[0];
+}
+
 /**
- * Calculates annual return metric (XIRR if multiple logs/cashflows exist, CAGR otherwise).
+ * Calculates annual return metric (XIRR if multiple cashflows exist, CAGR otherwise).
+ * Includes both contributions (investedDelta > 0) and partial withdrawals/redemptions (investedDelta < 0),
+ * and accounts for any pre-log initial capital when investedAmount exceeds the net sum of logged deltas.
  */
 export function calculateInvestmentAnnualReturn(inv: {
   startDate?: string;
@@ -159,39 +190,76 @@ export function calculateInvestmentAnnualReturn(inv: {
 }): { rate: number; label: 'XIRR' | 'CAGR' } | null {
   const safeInv = Number.isFinite(inv.investedAmount) ? inv.investedAmount : 0;
   const safeVal = Number.isFinite(inv.currentValue) ? inv.currentValue : 0;
-  if (safeInv <= 0 || safeVal <= 0) return null;
+
+  const cashFlowLogs = (inv.logs || []).filter((l) => {
+    const delta = l.investedDelta;
+    if (typeof delta !== 'number' || !Number.isFinite(delta) || delta === 0) return false;
+    return normalizeDateString(l.date) !== null;
+  });
+
+  const hasRedemption = cashFlowLogs.some((l) => (l.investedDelta ?? 0) < 0);
+  if (safeInv <= 0 && !hasRedemption) return null;
+  if (safeVal < 0) return null;
+  if (safeVal === 0 && !hasRedemption) return null;
 
   const today = todayLocal();
 
-  // If there are multiple investment logs with positive investedDelta, try XIRR
-  const investmentLogs = (inv.logs || []).filter(l => (l.investedDelta || 0) > 0 && l.date);
-  if (investmentLogs.length > 1) {
-    const cashFlows: CashFlow[] = investmentLogs.map(l => ({
-      date: l.date,
-      amount: -(l.investedDelta || 0),
+  if (cashFlowLogs.length > 0) {
+    const cashFlows: CashFlow[] = cashFlowLogs.map((l) => ({
+      date: normalizeDateString(l.date)!,
+      // Positive investedDelta = money put in (outflow: negative cashflow to investor)
+      // Negative investedDelta = partial redemption/withdrawal (inflow: positive cashflow to investor)
+      amount: -(l.investedDelta as number),
     }));
-    // Add current valuation today
-    cashFlows.push({
-      date: today,
-      amount: safeVal,
-    });
 
-    const xirr = calculateXIRR(cashFlows);
-    if (xirr !== null && Number.isFinite(xirr)) {
-      return { rate: xirr, label: 'XIRR' };
+    // Check for pre-log initial capital if remaining investedAmount exceeds sum of logged investedDelta values
+    const loggedNetInvested = cashFlowLogs.reduce((sum, l) => sum + (l.investedDelta as number), 0);
+    const initialCapital = safeInv - loggedNetInvested;
+    if (safeInv > 0 && Number.isFinite(initialCapital) && initialCapital > 0.01) {
+      const earliestDate = getEarliestValidDate(
+        inv,
+        cashFlowLogs.map((l) => l.date)
+      );
+      if (earliestDate) {
+        cashFlows.push({
+          date: earliestDate,
+          amount: -initialCapital,
+        });
+      }
+    }
+
+    // Add current remaining valuation as terminal positive inflow today
+    if (safeVal > 0) {
+      cashFlows.push({
+        date: today,
+        amount: safeVal,
+      });
+    }
+
+    const nonTerminalCount = cashFlows.length - (safeVal > 0 ? 1 : 0);
+    if (nonTerminalCount >= 2 || hasRedemption) {
+      const xirr = calculateXIRR(cashFlows);
+      if (xirr !== null && Number.isFinite(xirr)) {
+        return { rate: xirr, label: 'XIRR' };
+      }
     }
   }
 
-  // Otherwise, fallback to CAGR based on inception date
-  const inception = getInvestmentInceptionDate(inv);
-  if (inception) {
-    const d0 = new Date(inception).getTime();
-    const d1 = new Date(today).getTime();
-    const daysHeld = (d1 - d0) / (24 * 60 * 60 * 1000);
-    if (daysHeld >= 90) {
-      const cagr = calculateCAGR(safeInv, safeVal, daysHeld / 365.25);
-      if (cagr !== null && Number.isFinite(cagr)) {
-        return { rate: cagr, label: 'CAGR' };
+  // Otherwise, fallback to CAGR based on inception date (requires positive invested & current value)
+  if (safeInv > 0 && safeVal > 0) {
+    const inception = getInvestmentInceptionDate(inv);
+    if (inception) {
+      const normalized = normalizeDateString(inception);
+      if (normalized) {
+        const d0 = new Date(normalized).getTime();
+        const d1 = new Date(today).getTime();
+        const daysHeld = (d1 - d0) / (24 * 60 * 60 * 1000);
+        if (Number.isFinite(daysHeld) && daysHeld >= 90) {
+          const cagr = calculateCAGR(safeInv, safeVal, daysHeld / 365.25);
+          if (cagr !== null && Number.isFinite(cagr)) {
+            return { rate: cagr, label: 'CAGR' };
+          }
+        }
       }
     }
   }

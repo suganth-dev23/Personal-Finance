@@ -7,13 +7,16 @@ import {
   X,
   ArrowRight,
 } from 'lucide-react';
-import { useFinance } from '../../context/FinanceContext';
+import { useShallow } from 'zustand/react/shallow';
+import { useFinanceStore } from '../../store/useFinanceStore';
+import { useTotalBalance } from '../../store/hooks';
 import { useRecurringTransactions } from '../../hooks/useRecurringTransactions';
 import { useCashFlowRunway } from '../../hooks/useCashFlowRunway';
 import { Money } from '../ui/Money';
 
 export const CashFlowRunwayCard: React.FC = () => {
-  const { transactions, totalBalance } = useFinance();
+  const transactions = useFinanceStore((s) => s.transactions);
+  const totalBalance = useTotalBalance();
   const runway = useCashFlowRunway(transactions || [], totalBalance || 0);
 
   return (
@@ -59,7 +62,7 @@ export const CashFlowRunwayCard: React.FC = () => {
                 : `${(Number.isFinite(runway.runwayMonths) ? runway.runwayMonths : 0).toFixed(1)} mos`}
             </span>
             {runway.runwayMonths === Infinity && (
-              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold font-numeric bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-lg text-xs font-semibold font-numeric bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
                 <Money value={runway.netMonthlyCashFlow} tone="positive" size="xs" sign="always" />/mo surplus
               </span>
             )}
@@ -93,7 +96,14 @@ export const CashFlowRunwayCard: React.FC = () => {
 };
 
 export const RecurringBillsCard: React.FC = () => {
-  const { transactions, notRecurringTxIds, toggleNotRecurring, setCurrentView } = useFinance();
+  const { transactions, notRecurringTxIds, toggleNotRecurring, setCurrentView } = useFinanceStore(
+    useShallow((s) => ({
+      transactions: s.transactions,
+      notRecurringTxIds: s.notRecurringTxIds,
+      toggleNotRecurring: s.toggleNotRecurring,
+      setCurrentView: s.setCurrentView,
+    }))
+  );
 
   const {
     recurringExpenses = [],

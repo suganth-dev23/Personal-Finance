@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { ArrowRightLeft, CheckCircle2, Sparkles } from 'lucide-react';
-import { Modal } from '../common/Modal';
+import { Sheet } from '../ui/Sheet';
 import { BudgetCategoryItem } from '../../types/finance';
 import { computeBudgetMetrics, roundINR } from '../../utils/math';
 import { AnimatedCurrency } from '../ui/AnimatedCurrency';
@@ -225,7 +225,7 @@ export const RebalanceBudgetModal: React.FC<RebalanceBudgetModalProps> = ({
   if (!targetCategory) return null;
 
   return (
-    <Modal
+    <Sheet
       isOpen={isOpen}
       onClose={onClose}
       title={`Rebalance ${targetCategory.name} Budget`}
@@ -238,6 +238,6 @@ export const RebalanceBudgetModal: React.FC<RebalanceBudgetModalProps> = ({
         onClose={onClose}
         onApplyRebalance={onApplyRebalance}
       />
-    </Modal>
+    </Sheet>
   );
 };

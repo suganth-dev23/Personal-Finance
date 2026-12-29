@@ -9,8 +9,9 @@ import {
   AlertCircle,
   Plus,
 } from 'lucide-react';
-import { AnimatePresence, motion } from 'framer-motion';
-import { useFinance } from '../../context/FinanceContext';
+import { AnimatePresence, m } from 'framer-motion';
+import { useShallow } from 'zustand/react/shallow';
+import { useFinanceStore } from '../../store/useFinanceStore';
 import {
   buildMonthlyCalendarMatrix,
   CalendarDayCell,
@@ -43,7 +44,14 @@ export const CashflowCalendarHeatmap: React.FC<CashflowCalendarHeatmapProps> = R
       recurringPayments,
       recurringPaymentLogs,
       setCurrentView,
-    } = useFinance();
+    } = useFinanceStore(
+      useShallow((s) => ({
+        transactions: s.transactions,
+        recurringPayments: s.recurringPayments,
+        recurringPaymentLogs: s.recurringPaymentLogs,
+        setCurrentView: s.setCurrentView,
+      }))
+    );
 
     const [{ year, month }, setYearMonth] = useState(getInitialYearMonth);
     const [selectedDateStr, setSelectedDateStr] = useState<string>(getTodayString);
@@ -222,7 +230,7 @@ export const CashflowCalendarHeatmap: React.FC<CashflowCalendarHeatmapProps> = R
                 const hasUnpaidBills = cell.dueBills.some(b => !b.isPaid);
 
                 return (
-                  <motion.button
+                  <m.button
                     key={cell.dateStr}
                     type="button"
                     whileTap={{ scale: 0.96 }}
@@ -277,7 +285,7 @@ export const CashflowCalendarHeatmap: React.FC<CashflowCalendarHeatmapProps> = R
                         ) : null}
                       </div>
                     )}
-                  </motion.button>
+                  </m.button>
                 );
               })}
             </div>
@@ -286,19 +294,19 @@ export const CashflowCalendarHeatmap: React.FC<CashflowCalendarHeatmapProps> = R
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-3">
               <div className="flex items-center gap-3 flex-wrap">
                 <span className="inline-flex items-center gap-1">
-                  <span className="w-2.5 h-2.5 rounded-sm bg-[#81C995]/35 border border-[#81C995]/50" />
+                  <span className="w-2.5 h-2.5 rounded-lg bg-[#81C995]/35 border border-[#81C995]/50" />
                   <span>No-Spend Day</span>
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  <span className="w-2.5 h-2.5 rounded-sm bg-sunken border border-line" />
+                  <span className="w-2.5 h-2.5 rounded-lg bg-sunken border border-line" />
                   <span>Moderate</span>
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  <span className="w-2.5 h-2.5 rounded-sm bg-[#FA903E]/35 border border-[#FA903E]/50" />
+                  <span className="w-2.5 h-2.5 rounded-lg bg-[#FA903E]/35 border border-[#FA903E]/50" />
                   <span>High Spend</span>
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  <span className="w-2.5 h-2.5 rounded-sm bg-[#D93025]/35 border border-[#D93025]/50" />
+                  <span className="w-2.5 h-2.5 rounded-lg bg-[#D93025]/35 border border-[#D93025]/50" />
                   <span>Spike / Overdue</span>
                 </span>
               </div>
@@ -309,7 +317,7 @@ export const CashflowCalendarHeatmap: React.FC<CashflowCalendarHeatmapProps> = R
           <div className="lg:col-span-5">
             <AnimatePresence mode="wait">
               {selectedCell && (
-                <motion.div
+                <m.div
                   key={selectedCell.dateStr}
                   initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -437,7 +445,7 @@ export const CashflowCalendarHeatmap: React.FC<CashflowCalendarHeatmapProps> = R
                       )}
                     </div>
                   </div>
-                </motion.div>
+                </m.div>
               )}
             </AnimatePresence>
           </div>

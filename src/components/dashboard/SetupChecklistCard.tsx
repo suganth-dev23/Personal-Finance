@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import {
   CheckCircle2,
   Circle,
@@ -6,7 +6,8 @@ import {
   X,
   ChevronRight,
 } from 'lucide-react';
-import { useFinance } from '../../context/FinanceContext';
+import { useShallow } from 'zustand/react/shallow';
+import { useFinanceStore } from '../../store/useFinanceStore';
 import { Card, Button } from '../ui';
 
 interface SetupChecklistCardProps {
@@ -28,40 +29,20 @@ export const SetupChecklistCard: React.FC<SetupChecklistCardProps> = ({ onOpenAd
     budgets,
     emergencyFund,
     dreams,
-    investments: _investments,
     setCurrentView,
-  } = useFinance();
-
-  const [isDismissed, setIsDismissed] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    try {
-      return localStorage.getItem('dhanveda_setup_checklist_dismissed') === 'true';
-    } catch {
-      return false;
-    }
-  });
-
-  useEffect(() => {
-    const handleReset = () => {
-      try {
-        localStorage.removeItem('dhanveda_setup_checklist_dismissed');
-      } catch {}
-      setIsDismissed(false);
-    };
-
-    const handleStorage = (e: StorageEvent) => {
-      if (e.key === 'dhanveda_setup_checklist_dismissed') {
-        setIsDismissed(e.newValue === 'true');
-      }
-    };
-
-    window.addEventListener('dhanveda-checklist-reset', handleReset);
-    window.addEventListener('storage', handleStorage);
-    return () => {
-      window.removeEventListener('dhanveda-checklist-reset', handleReset);
-      window.removeEventListener('storage', handleStorage);
-    };
-  }, []);
+    setupChecklistDismissed,
+    setSetupChecklistDismissed,
+  } = useFinanceStore(
+    useShallow((s) => ({
+      transactions: s.transactions,
+      budgets: s.budgets,
+      emergencyFund: s.emergencyFund,
+      dreams: s.dreams,
+      setCurrentView: s.setCurrentView,
+      setupChecklistDismissed: s.setupChecklistDismissed,
+      setSetupChecklistDismissed: s.setSetupChecklistDismissed,
+    }))
+  );
 
   const safeTransactions = Array.isArray(transactions) ? transactions : [];
   const safeBudgets = Array.isArray(budgets) ? budgets : [];
@@ -123,13 +104,10 @@ export const SetupChecklistCard: React.FC<SetupChecklistCardProps> = ({ onOpenAd
   const allCompleted = completedCount === totalCount;
 
   const handleDismiss = () => {
-    try {
-      localStorage.setItem('dhanveda_setup_checklist_dismissed', 'true');
-    } catch {}
-    setIsDismissed(true);
+    setSetupChecklistDismissed(true);
   };
 
-  if (isDismissed) {
+  if (setupChecklistDismissed) {
     return null;
   }
 

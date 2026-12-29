@@ -1,14 +1,23 @@
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback, Suspense, lazy } from 'react';
 import { Waves, BarChart3, Layers, X, Crosshair } from 'lucide-react';
 import { CashflowPoint, ChartViewMode, TimeframeWindow } from '../../types/finance';
 import { useCashflowTrajectorySelector } from '../../hooks/useFinanceData';
-import {
-  CashflowTrajectoryChart,
-  VisibleCashflowSeries,
-} from '../charts/CashflowTrajectoryChart';
+import { useCashFlowRunway } from '../../hooks/useCashFlowRunway';
+import { useAccountBalances, useTotalBalance } from '../../store/hooks';
+import { useFinanceStore } from '../../store/useFinanceStore';
+import { useShallow } from 'zustand/react/shallow';
+import type { VisibleCashflowSeries } from '../charts/CashflowTrajectoryChart';
 import { SegmentedPill, SegmentedPillOption } from '../ui/SegmentedPill';
 import { AnimatedCurrency } from '../ui/AnimatedCurrency';
+import { Skeleton } from '../ui/Skeleton';
 import { formatCompactINR } from '../../utils/currency';
+import { formatDate } from '../../utils/date';
+
+const CashflowTrajectoryChart = lazy(() =>
+  import('../charts/CashflowTrajectoryChart').then((m) => ({
+    default: m.CashflowTrajectoryChart,
+  }))
+);
 
 export interface CashFlowChartProps {
   selectedCategory?: string | null;
@@ -54,12 +63,43 @@ export const CashFlowChart: React.FC<CashFlowChartProps> = React.memo(
   }) => {
     const [timeframe, setTimeframe] = useState<TimeframeWindow>(defaultTimeframe);
     const [chartMode, setChartMode] = useState<ChartViewMode>(defaultMode);
+    const [runwayHorizon, setRunwayHorizon] = useState<'off' | '30' | '90'>('30');
     const [hoveredPoint, setHoveredPoint] = useState<CashflowPoint | null>(null);
     const [visibleSeries, setVisibleSeries] = useState<VisibleCashflowSeries>({
       inflow: true,
       outflow: true,
       net: true,
     });
+
+    const { transactions, recurringPayments, accounts } = useFinanceStore(
+      useShallow((s) => ({
+        transactions: s.transactions,
+        recurringPayments: s.recurringPayments,
+        accounts: s.accounts,
+      }))
+    );
+    const totalBalance = useTotalBalance();
+    const accountBalances = useAccountBalances();
+    const creditCardDuesByAccountId = useMemo(() => {
+      const m = new Map<string, number>();
+      for (const b of accountBalances) {
+        if (b.account.type === 'credit_card' && b.owedAmount > 0) {
+          m.set(b.account.id, b.owedAmount);
+        }
+      }
+      return m;
+    }, [accountBalances]);
+    const runway = useCashFlowRunway(transactions, totalBalance, {
+      recurringPayments,
+      accounts,
+      creditCardDuesByAccountId,
+    });
+    const activeProjection =
+      runwayHorizon === '30'
+        ? runway.projection30
+        : runwayHorizon === '90'
+        ? runway.projection90
+        : null;
 
     const { series, hasActivity, isInitialized, summary } = useCashflowTrajectorySelector(
       timeframe,
@@ -162,7 +202,7 @@ export const CashFlowChart: React.FC<CashFlowChartProps> = React.memo(
             <div className="mb-3 px-3 py-2 rounded-xl bg-sunken/70 border border-line/80 flex flex-wrap items-center justify-between gap-2 text-xs font-numeric tabular-nums transition-colors">
               <div className="flex items-center gap-2">
                 <span
-                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-semibold text-[11px] ${
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg font-semibold text-[11px] ${
                     hoveredPoint
                       ? 'bg-primary-tint text-primary border border-primary/25'
                       : 'bg-surface text-ink-2 border border-line'
@@ -231,16 +271,50 @@ export const CashFlowChart: React.FC<CashFlowChartProps> = React.memo(
               </p>
             </div>
           ) : (
-            <CashflowTrajectoryChart
-              data={series}
-              mode={chartMode}
-              selectedCategory={selectedCategory}
-              heightClassName="h-[280px] sm:h-[320px]"
-              visibleSeries={visibleSeries}
-              onHoverPoint={setHoveredPoint}
-            />
+            <Suspense fallback={<Skeleton className="h-[280px] sm:h-[320px] w-full rounded-2xl" />}>
+              <CashflowTrajectoryChart
+                data={series}
+                mode={chartMode}
+                selectedCategory={selectedCategory}
+                heightClassName="h-[280px] sm:h-[320px]"
+                visibleSeries={visibleSeries}
+                onHoverPoint={setHoveredPoint}
+                projection={activeProjection}
+              />
+            </Suspense>
           )}
         </div>
+
+        {/* Runway Forecast Controls & Safety Buffer Alert */}
+        {hasActivity && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-sunken border border-line">
+              {(['off', '30', '90'] as const).map((h) => (
+                <button
+                  key={h}
+                  type="button"
+                  onClick={() => setRunwayHorizon(h)}
+                  className={`px-2 py-0.5 rounded-lg font-semibold transition-colors cursor-pointer ${
+                    runwayHorizon === h
+                      ? 'bg-surface text-ink-1 shadow-2xs'
+                      : 'text-ink-3 hover:text-ink-1'
+                  }`}
+                >
+                  {h === 'off' ? 'Actuals' : `+${h}d Proj.`}
+                </button>
+              ))}
+            </div>
+            {activeProjection && activeProjection.breachDate ? (
+              <span className="font-semibold text-negative bg-negative-tint border border-negative/25 rounded-lg px-2 py-0.5">
+                Projected below buffer on {formatDate(activeProjection.breachDate)}
+              </span>
+            ) : activeProjection ? (
+              <span className="font-medium text-positive">
+                Above ₹{Math.round(activeProjection.safetyBuffer).toLocaleString('en-IN')} buffer for next {activeProjection.horizonDays} days
+              </span>
+            ) : null}
+          </div>
+        )}
 
         {/* Interactive Series Toggles & Summary Footer Strip */}
         {hasActivity && (

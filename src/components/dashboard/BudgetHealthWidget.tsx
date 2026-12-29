@@ -1,11 +1,12 @@
 import React, { useState, useCallback } from 'react';
 import { AnimatePresence, LayoutGroup } from 'framer-motion';
 import { AlertCircle, CheckCircle, ChevronRight } from 'lucide-react';
-import { useFinance } from '../../context/FinanceContext';
+import { useShallow } from 'zustand/react/shallow';
+import { useFinanceStore } from '../../store/useFinanceStore';
 import { BudgetCategoryItem } from '../../types/finance';
 import { useBudgetCategoriesSelector } from '../../hooks/useFinanceData';
-import { BudgetCategoryRow } from '../budget/BudgetCategoryRow';
-import { RebalanceBudgetModal } from '../budget/RebalanceBudgetModal';
+import { BudgetCategoryRow } from '../budgets/BudgetCategoryRow';
+import { RebalanceBudgetModal } from '../budgets/RebalanceBudgetModal';
 import { AnimatedCurrency } from '../ui/AnimatedCurrency';
 import { useToast } from '../../context/ToastContext';
 
@@ -16,7 +17,12 @@ export interface BudgetHealthWidgetProps {
 
 export const BudgetHealthWidget: React.FC<BudgetHealthWidgetProps> = React.memo(
   ({ selectedCategory = null, onSelectCategory }) => {
-    const { setCurrentView, setBudgetForCategory } = useFinance();
+    const { setCurrentView, setBudgetForCategory } = useFinanceStore(
+      useShallow((s) => ({
+        setCurrentView: s.setCurrentView,
+        setBudgetForCategory: s.setBudgetForCategory,
+      }))
+    );
     const { showToast } = useToast();
     const { allItems, items, summary } = useBudgetCategoriesSelector('all', 'utilization');
     const [rebalanceTarget, setRebalanceTarget] = useState<BudgetCategoryItem | null>(null);

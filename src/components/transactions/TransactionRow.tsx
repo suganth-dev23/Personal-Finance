@@ -46,7 +46,7 @@ export const SplitDetailsBadge: React.FC<SplitDetailsBadgeProps> = React.memo(fu
     return (
       <div className="mt-1 flex items-center gap-1.5 flex-wrap">
         <span
-          className={`inline-flex items-center px-1.5 py-0.5 rounded-md text-xs font-medium font-numeric ${
+          className={`inline-flex items-center px-1.5 py-0.5 rounded-lg text-xs font-medium font-numeric ${
             isSettled
               ? 'bg-sunken text-ink-3 line-through'
               : isTheyOweMe
@@ -93,7 +93,7 @@ export const SplitDetailsBadge: React.FC<SplitDetailsBadgeProps> = React.memo(fu
     <div className="mt-1 flex items-center gap-1.5 flex-wrap">
       <span
         title={tooltip}
-        className={`inline-flex items-center px-1.5 py-0.5 rounded-md text-xs font-medium font-numeric ${badgeColor}`}
+        className={`inline-flex items-center px-1.5 py-0.5 rounded-lg text-xs font-medium font-numeric ${badgeColor}`}
       >
         Split with {splits.length} people · <Money value={totalSplit} size="xs" className="inline text-inherit font-medium" /> {labelSuffix}
       </span>
@@ -210,7 +210,7 @@ export const TransactionTableRow: React.FC<TransactionRowProps> = React.memo(fun
 
       {/* Payment Method */}
       <td className="py-3.5 px-4 whitespace-nowrap text-xs text-ink-2 font-medium">
-        <span className="px-2 py-0.5 rounded-md bg-sunken text-ink-2 font-medium">
+        <span className="px-2 py-0.5 rounded-lg bg-sunken text-ink-2 font-medium">
           {tx.paymentMethod}
         </span>
       </td>
@@ -326,7 +326,7 @@ export const TransactionCardRow: React.FC<TransactionRowProps> = React.memo(func
                 {tx.category}
               </span>
               {tx.person && (
-                <span className="px-1.5 py-0.2 rounded-md bg-sunken border border-line text-xs text-ink-2 font-medium">
+                <span className="px-1.5 py-0.2 rounded-lg bg-sunken border border-line text-xs text-ink-2 font-medium">
                   {tx.person}
                 </span>
               )}

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Modal } from '../common/Modal';
-import { useFinance } from '../../context/FinanceContext';
+import { Sheet } from '../ui/Sheet';
+import { useShallow } from 'zustand/react/shallow';
+import { useFinanceStore } from '../../store/useFinanceStore';
 import { Investment, InvestmentType } from '../../types/finance';
 import { numberToWordsINR } from '../../utils/currency';
 import { useSubmitOnce } from '../../hooks/useSubmitOnce';
@@ -36,7 +37,12 @@ const InvestmentForm: React.FC<InvestmentFormProps> = ({
   initialInvestment,
   onClose,
 }) => {
-  const { addInvestment, updateInvestment } = useFinance();
+  const { addInvestment, updateInvestment } = useFinanceStore(
+    useShallow((s) => ({
+      addInvestment: s.addInvestment,
+      updateInvestment: s.updateInvestment,
+    }))
+  );
 
   const [name, setName] = useState(initialInvestment?.name || '');
   const [type, setType] = useState<InvestmentType>(initialInvestment?.type || 'Mutual Funds');
@@ -46,6 +52,8 @@ const InvestmentForm: React.FC<InvestmentFormProps> = ({
   const [sipAmount, setSipAmount] = useState(initialInvestment?.sipAmount ? initialInvestment.sipAmount.toString() : '');
   const [sipDay, setSipDay] = useState(initialInvestment?.sipDay ? initialInvestment.sipDay.toString() : '');
   const [platform, setPlatform] = useState(initialInvestment ? (initialInvestment.platform || '') : 'Zerodha');
+  const [amfiSchemeCode, setAmfiSchemeCode] = useState(initialInvestment?.amfiSchemeCode || '');
+  const [units, setUnits] = useState(initialInvestment?.units ? initialInvestment.units.toString() : '');
   const [notes, setNotes] = useState(initialInvestment?.notes || '');
 
   // Unit calculator (Stocks, Mutual Funds, Gold)
@@ -168,6 +176,12 @@ const InvestmentForm: React.FC<InvestmentFormProps> = ({
 
     const finalInv = roundMoney(inv);
     const finalCurr = roundMoney(curr);
+    const parsedUnits = units.trim() ? parseFloat(units) : undefined;
+    const validUnits =
+      parsedUnits !== undefined && Number.isFinite(parsedUnits) && parsedUnits > 0
+        ? parsedUnits
+        : undefined;
+    const cleanSchemeCode = amfiSchemeCode.trim() || undefined;
 
     if (initialInvestment) {
       updateInvestment(initialInvestment.id, {
@@ -179,6 +193,8 @@ const InvestmentForm: React.FC<InvestmentFormProps> = ({
         sipAmount: sip,
         sipDay: day,
         platform: platform.trim() || undefined,
+        amfiSchemeCode: cleanSchemeCode,
+        units: validUnits,
         notes: notes.trim() || undefined,
       });
     } else {
@@ -191,6 +207,8 @@ const InvestmentForm: React.FC<InvestmentFormProps> = ({
         sipAmount: sip,
         sipDay: day,
         platform: platform.trim() || undefined,
+        amfiSchemeCode: cleanSchemeCode,
+        units: validUnits,
         notes: notes.trim() || undefined,
       });
     }
@@ -412,6 +430,40 @@ const InvestmentForm: React.FC<InvestmentFormProps> = ({
           </div>
         </div>
 
+        {/* Optional AMFI Mutual Fund NAV Auto-Refresh fields */}
+        {type === 'Mutual Funds' && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-3.5 rounded-xl bg-sunken border border-line">
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-ink-3 mb-1.5">
+                AMFI Scheme Code (Optional)
+              </label>
+              <input
+                type="text"
+                inputMode="numeric"
+                value={amfiSchemeCode}
+                onChange={e => setAmfiSchemeCode(e.target.value)}
+                placeholder="e.g. 122639 (Parag Parikh Flexi)"
+                className="font-numeric w-full rounded-xl border border-line bg-surface px-3.5 py-2 text-sm text-ink-1 focus:border-primary focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-ink-3 mb-1.5">
+                Units Held (Optional)
+              </label>
+              <input
+                type="number"
+                step="0.0001"
+                min="0"
+                inputMode="decimal"
+                value={units}
+                onChange={e => setUnits(e.target.value)}
+                placeholder="e.g. 1245.532"
+                className="font-numeric tabular-nums w-full rounded-xl border border-line bg-surface px-3.5 py-2 text-sm text-ink-1 focus:border-primary focus:outline-none"
+              />
+            </div>
+          </div>
+        )}
+
         {/* Notes */}
         <div>
           <label className="block text-xs font-bold uppercase tracking-wider text-ink-3 mb-1.5">
@@ -455,7 +507,7 @@ export const InvestmentModal: React.FC<InvestmentModalProps> = ({
   initialInvestment,
 }) => {
   return (
-    <Modal
+    <Sheet
       isOpen={isOpen}
       onClose={onClose}
       title={initialInvestment ? 'Edit Investment Holding' : 'Add Investment Holding'}
@@ -468,6 +520,6 @@ export const InvestmentModal: React.FC<InvestmentModalProps> = ({
           onClose={onClose}
         />
       )}
-    </Modal>
+    </Sheet>
   );
 };

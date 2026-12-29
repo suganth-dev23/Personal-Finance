@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "test": "vitest run",
+    "verify": "npx tsc -b && npm run lint && npx vitest run && python3 scripts/contrast-check.py",
     "preview": "vite preview --host 0.0.0.0 --port 3000"
   },
   "dependencies": {
@@ -19,7 +20,8 @@
     "pdfjs-dist": "^6.2.108",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
-    "recharts": "^3.10.1"
+    "recharts": "^3.10.1",
+    "zustand": "^5.1.1"
   },
   "devDependencies": {
     "@tailwindcss/forms": "^0.5.11",

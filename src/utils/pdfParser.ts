@@ -1,3 +1,4 @@
+import type { TextItem, TextMarkedContent } from 'pdfjs-dist/types/src/display/api';
 import { StagedTransaction } from '../types/finance';
 import type { WorkerPDFResponse } from '../workers/pdfParser.worker';
 import { extractTransactionsFromPDFLines } from './pdfLineExtractor';
@@ -17,6 +18,20 @@ export interface PDFParseResult {
   extractedLinesCount: number;
   errors: string[];
   rawExtractedText?: string;
+}
+
+function getErrorInfo(err: unknown): { name?: string; message?: string } {
+  if (err instanceof Error) {
+    return { name: err.name, message: err.message };
+  }
+  if (err && typeof err === 'object') {
+    const record = err as { name?: unknown; message?: unknown };
+    return {
+      name: typeof record.name === 'string' ? record.name : undefined,
+      message: typeof record.message === 'string' ? record.message : undefined,
+    };
+  }
+  return {};
 }
 
 /**
@@ -55,10 +70,10 @@ export async function parsePDFInThread(
 
       const lineMap: Map<number, { x: number; text: string }[]> = new Map();
 
-      textContent.items.forEach((item: any) => {
-        if (!item.str || item.str.trim() === '') return;
-        const y = Math.round(item.transform[5]);
-        const x = item.transform[4];
+      textContent.items.forEach((item: TextItem | TextMarkedContent) => {
+        if (!('str' in item) || !item.str || item.str.trim() === '') return;
+        const y = Math.round(Number(item.transform[5]));
+        const x = Number(item.transform[4]);
 
         let foundKey: number | null = null;
         for (const k of lineMap.keys()) {
@@ -96,11 +111,12 @@ export async function parsePDFInThread(
       errors,
       rawExtractedText: lines.slice(0, 100).join('\n'),
     };
-  } catch (err: any) {
-    const isPassword = err?.name === 'PasswordException' || /password/i.test(err?.message || '');
+  } catch (err: unknown) {
+    const { name, message } = getErrorInfo(err);
+    const isPassword = name === 'PasswordException' || /password/i.test(message || '');
     const errorMsg = isPassword
       ? 'This PDF statement is password-protected or encrypted. Please decrypt or unlock the file before uploading.'
-      : (err?.message || 'Failed to parse PDF document.');
+      : (message || 'Failed to parse PDF document.');
     return {
       transactions: [],
       totalPages: 0,
@@ -136,12 +152,13 @@ export async function parsePDFStatement(
       try {
         const result = await parsePDFInThread(arrayBuffer.slice(0), onProgress);
         resolve(result);
-      } catch (err: any) {
+      } catch (err: unknown) {
+        const { message } = getErrorInfo(err);
         resolve({
           transactions: [],
           totalPages: 0,
           extractedLinesCount: 0,
-          errors: [err?.message || 'Failed to parse PDF document.'],
+          errors: [message || 'Failed to parse PDF document.'],
         });
       }
     };
@@ -152,7 +169,7 @@ export async function parsePDFStatement(
         { type: 'module' }
       );
 
-      let timeoutId: any = null;
+      let timeoutId: ReturnType<typeof setTimeout> | null = null;
 
       worker.onmessage = (e: MessageEvent<WorkerPDFResponse>) => {
         const data = e.data;

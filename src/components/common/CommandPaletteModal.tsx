@@ -22,14 +22,17 @@ import {
   ArrowRight,
   X,
 } from 'lucide-react';
-import { AnimatePresence, motion } from 'framer-motion';
-import { useFinance, AppView } from '../../context/FinanceContext';
+import { AnimatePresence, m } from 'framer-motion';
+import { useShallow } from 'zustand/react/shallow';
+import { useFinanceStore } from '../../store/useFinanceStore';
+import type { AppView } from '../../store/types';
 import { useToast } from '../../context/ToastContext';
 import { Transaction } from '../../types/finance';
 import { DEFAULT_UPI_PRESETS } from '../../constants/quickLogPresets';
 import { getTodayString, formatDate } from '../../utils/date';
 import { formatINR } from '../../utils/currency';
 import { SPRING_FLUID } from '../../lib/motion-tokens';
+import { parseNaturalLanguageTransaction } from '../../utils/nlQuickAdd';
 
 export interface CommandPaletteModalProps {
   isOpen: boolean;
@@ -50,9 +53,11 @@ interface CommandItem {
 
 const VIEW_COMMANDS: { id: AppView; label: string; subtitle: string; icon: React.ElementType }[] = [
   { id: 'dashboard', label: 'Go to Dashboard', subtitle: 'Overview, Cashflow Trajectory & Calendar Heatmap', icon: LayoutDashboard },
+  { id: 'accounts', label: 'Go to Accounts & Cards', subtitle: 'Bank balances, credit card utilization & transfers', icon: ShieldCheck },
   { id: 'transactions', label: 'Go to Transactions', subtitle: 'Full searchable ledger & filters', icon: Receipt },
   { id: 'budgets', label: 'Go to Budgets', subtitle: 'Category limits, split-track overruns & rebalance', icon: PieChart },
   { id: 'investments', label: 'Go to Investments & SIP Simulator', subtitle: '25-year compounding scrubber & portfolio', icon: TrendingUp },
+  { id: 'tax', label: 'Go to Tax & FY Summary', subtitle: 'Indian FY 80C, 80D, NPS & Equity LTCG/STCG', icon: Receipt },
   { id: 'recurring', label: 'Go to Recurring Payments', subtitle: 'Subscriptions, EMIs & bill schedule', icon: CalendarClock },
   { id: 'people', label: 'Go to People & Splits', subtitle: 'Shared expenses, IOUs & settlements', icon: Users },
   { id: 'dreams', label: 'Go to Goals & Dreams', subtitle: 'Target milestones & savings progress', icon: Target },
@@ -72,12 +77,27 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
 }) => {
   const {
     transactions,
+    categories,
     setCurrentView,
     darkMode,
     setDarkMode,
+    privacyMode,
+    setPrivacyMode,
     addTransaction,
     deleteTransaction,
-  } = useFinance();
+  } = useFinanceStore(
+    useShallow((s) => ({
+      transactions: s.transactions,
+      categories: s.categories,
+      setCurrentView: s.setCurrentView,
+      darkMode: s.darkMode,
+      setDarkMode: s.setDarkMode,
+      privacyMode: s.privacyMode,
+      setPrivacyMode: s.setPrivacyMode,
+      addTransaction: s.addTransaction,
+      deleteTransaction: s.deleteTransaction,
+    }))
+  );
   const { showToast } = useToast();
 
   const [query, setQuery] = useState('');
@@ -97,6 +117,42 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
   const commands = useMemo<CommandItem[]>(() => {
     const q = query.trim().toLowerCase();
     const list: CommandItem[] = [];
+
+    // 0. Natural-language quick-add (e.g. "640 swiggy food")
+    const parsedNL = parseNaturalLanguageTransaction(query, categories);
+    if (parsedNL) {
+      list.push({
+        id: 'act-nl-quick-add',
+        group: 'Quick Actions',
+        label: `Quick Log: ${parsedNL.description}`,
+        subtitle: `${parsedNL.type === 'credit' ? 'Income' : 'Expense'} · ${parsedNL.category} · ${parsedNL.paymentMethod}`,
+        icon: Zap,
+        rightText: formatINR(parsedNL.amount),
+        onSelect: () => {
+          const created = addTransaction({
+            date: getTodayString(),
+            amount: parsedNL.amount,
+            type: parsedNL.type,
+            category: parsedNL.category,
+            paymentMethod: parsedNL.paymentMethod,
+            description: parsedNL.description,
+            source: 'manual',
+          });
+          showToast(
+            'success',
+            'Quick Logged',
+            `${parsedNL.description} (${formatINR(parsedNL.amount)}) saved to ${parsedNL.category}.`,
+            4000,
+            {
+              label: 'Undo',
+              onClick: () => deleteTransaction(created.id),
+            }
+          );
+          setQuery('');
+          onClose();
+        },
+      });
+    }
 
     // 1. Quick Actions
     const quickActions: CommandItem[] = [
@@ -132,17 +188,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         icon: Eye,
         rightText: 'Privacy',
         onSelect: () => {
-          try {
-            const current = localStorage.getItem('dhanveda_privacy') === 'on';
-            const next = !current;
-            localStorage.setItem('dhanveda_privacy', next ? 'on' : 'off');
-            if (next) {
-              document.documentElement.setAttribute('data-privacy', 'on');
-            } else {
-              document.documentElement.removeAttribute('data-privacy');
-            }
-            window.dispatchEvent(new CustomEvent('dhanveda-privacy-change'));
-          } catch {}
+          setPrivacyMode(!privacyMode);
           onClose();
         },
       },
@@ -250,10 +296,13 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
   }, [
     query,
     darkMode,
+    privacyMode,
     transactions,
+    categories,
     onClose,
     onOpenAddTx,
     setDarkMode,
+    setPrivacyMode,
     addTransaction,
     deleteTransaction,
     showToast,
@@ -294,7 +343,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
           aria-label="Command Palette"
         >
           {/* Backdrop */}
-          <motion.div
+          <m.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -303,7 +352,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
           />
 
           {/* Palette Container */}
-          <motion.div
+          <m.div
             initial={{ opacity: 0, scale: 0.96, y: -8 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: -8 }}
@@ -337,7 +386,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                   <X className="w-3.5 h-3.5" />
                 </button>
               )}
-              <span className="hidden sm:inline-block px-2 py-0.5 rounded-md bg-sunken border border-line text-[10px] font-bold text-ink-3">
+              <span className="hidden sm:inline-block px-2 py-0.5 rounded-lg bg-sunken border border-line text-[10px] font-bold text-ink-3">
                 ESC
               </span>
             </div>
@@ -395,7 +444,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                         </div>
 
                         <div className="flex items-center gap-1.5 shrink-0 font-numeric tabular-nums text-xs font-semibold text-ink-2">
-                          {cmd.rightText && <span>{cmd.rightText}</span>}
+                          {cmd.rightText && <span data-money="true">{cmd.rightText}</span>}
                           <ArrowRight
                             className={`w-3.5 h-3.5 transition-transform ${
                               isFocused ? 'translate-x-0.5 text-primary' : 'text-ink-3/50'
@@ -414,7 +463,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
               <span>Use ↑↓ arrows to navigate · Enter to execute</span>
               <span className="font-semibold text-ink-2">⌘K / Ctrl+K</span>
             </div>
-          </motion.div>
+          </m.div>
         </div>
       )}
     </AnimatePresence>

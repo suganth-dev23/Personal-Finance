@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { CheckCircle2, Receipt } from 'lucide-react';
-import { Modal } from '../common/Modal';
+import { Sheet } from '../ui/Sheet';
 import { RecurringPayment, PaymentMethod } from '../../types/finance';
 import { numberToWordsINR } from '../../utils/currency';
 import { Money } from '../ui';
@@ -199,7 +199,7 @@ const MarkPaidForm: React.FC<MarkPaidFormProps> = ({
                 Record as Debit in Transactions ledger
               </span>
               <p className="text-xs text-ink-3 mt-0.5">
-                Automatically logs a ₹{parsedAmount.toLocaleString('en-IN')} debit dated {paidDate} under category{' '}
+                Automatically logs a <span data-money="true" className="font-numeric">₹{parsedAmount.toLocaleString('en-IN')}</span> debit dated {paidDate} under category{' '}
                 <span className="font-semibold text-ink-2">{payment.category}</span> via{' '}
                 <span className="font-semibold text-ink-2">{paymentMethod}</span>.
               </p>
@@ -241,7 +241,7 @@ export const MarkPaidModal: React.FC<MarkPaidModalProps> = ({
   if (!payment) return null;
 
   return (
-    <Modal
+    <Sheet
       isOpen={isOpen}
       onClose={onClose}
       title="Mark Payment as Paid"
@@ -257,6 +257,6 @@ export const MarkPaidModal: React.FC<MarkPaidModalProps> = ({
           onConfirm={onConfirm}
         />
       )}
-    </Modal>
+    </Sheet>
   );
 };

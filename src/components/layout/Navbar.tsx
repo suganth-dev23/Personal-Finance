@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import {
   Plus,
   Sparkles,
@@ -9,9 +9,11 @@ import {
   EyeOff,
   Search,
 } from 'lucide-react';
-import { useFinance } from '../../context/FinanceContext';
+import { useShallow } from 'zustand/react/shallow';
+import { useFinanceStore } from '../../store/useFinanceStore';
+import { useMonthlyMetrics } from '../../store/hooks';
 import { AnimatedCurrency } from '../ui/AnimatedCurrency';
-import { getCurrentMonthYear } from '../../utils/date';
+import { getCurrentMonthYear, getFinancialYearRange, type PeriodMode } from '../../utils/date';
 import { StreakBanner } from '../common/StreakBanner';
 import { VIEW_TITLES } from '../../constants/viewTitles';
 
@@ -31,60 +33,35 @@ export const Navbar: React.FC<NavbarProps> = ({
     setCurrentView,
     darkMode,
     setDarkMode,
-    currentMonthIncome,
-    currentMonthExpense,
+    privacyMode,
+    setPrivacyMode,
+    periodMode,
+    setPeriodMode,
     syncStatus,
     isDriveConnected,
     triggerSync,
-  } = useFinance();
+  } = useFinanceStore(
+    useShallow((s) => ({
+      currentView: s.currentView,
+      setCurrentView: s.setCurrentView,
+      darkMode: s.darkMode,
+      setDarkMode: s.setDarkMode,
+      privacyMode: s.privacyMode,
+      setPrivacyMode: s.setPrivacyMode,
+      periodMode: s.periodMode,
+      setPeriodMode: s.setPeriodMode,
+      syncStatus: s.syncStatus,
+      isDriveConnected: s.isDriveConnected,
+      triggerSync: s.triggerSync,
+    }))
+  );
+  const { currentMonthIncome, currentMonthExpense } = useMonthlyMetrics();
   const { monthName, year } = getCurrentMonthYear();
+  const currentFy = getFinancialYearRange();
   const meta = VIEW_TITLES[currentView] || { title: 'DhanVeda', subtitle: '' };
 
-  const [isPrivacy, setIsPrivacy] = useState(
-    () =>
-      typeof window !== 'undefined' &&
-      localStorage.getItem('dhanveda_privacy') === 'on'
-  );
-
-  useEffect(() => {
-    const handlePrivacyChange = () => {
-      setIsPrivacy(
-        typeof window !== 'undefined' &&
-          localStorage.getItem('dhanveda_privacy') === 'on'
-      );
-    };
-    const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === 'dhanveda_privacy') {
-        const on = e.newValue === 'on';
-        setIsPrivacy(on);
-        if (on) {
-          document.documentElement.setAttribute('data-privacy', 'on');
-        } else {
-          document.documentElement.removeAttribute('data-privacy');
-        }
-      }
-    };
-    window.addEventListener('dhanveda-privacy-change', handlePrivacyChange);
-    window.addEventListener('storage', handleStorageChange);
-    return () => {
-      window.removeEventListener('dhanveda-privacy-change', handlePrivacyChange);
-      window.removeEventListener('storage', handleStorageChange);
-    };
-  }, []);
-
   const togglePrivacy = () => {
-    const next = !isPrivacy;
-    setIsPrivacy(next);
-    try {
-      if (next) {
-        localStorage.setItem('dhanveda_privacy', 'on');
-        document.documentElement.setAttribute('data-privacy', 'on');
-      } else {
-        localStorage.setItem('dhanveda_privacy', 'off');
-        document.documentElement.removeAttribute('data-privacy');
-      }
-      window.dispatchEvent(new CustomEvent('dhanveda-privacy-change'));
-    } catch {}
+    setPrivacyMode((prev) => !prev);
   };
 
   return (
@@ -105,9 +82,16 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             ·
           </span>
-          <span className="hidden sm:inline text-xs font-medium text-ink-3 whitespace-nowrap">
-            {monthName} {year}
-          </span>
+          <select
+            aria-label="Reporting period"
+            value={periodMode}
+            onChange={(e) => setPeriodMode(e.target.value as PeriodMode)}
+            className="hidden sm:inline-block bg-transparent text-xs font-semibold text-ink-2 hover:text-ink-1 focus:outline-none cursor-pointer rounded-lg px-1 py-0.5 hover:bg-sunken transition-colors"
+          >
+            <option value="monthly">{monthName} {year} (Monthly)</option>
+            <option value="quarterly">Quarterly ({currentFy.label})</option>
+            <option value="fy">{currentFy.label} (Apr–Mar)</option>
+          </select>
         </div>
         <p className="hidden md:block text-xs font-medium text-ink-3 mt-1 truncate">
           {meta.subtitle}
@@ -196,17 +180,17 @@ export const Navbar: React.FC<NavbarProps> = ({
           onClick={togglePrivacy}
           className="w-10 h-10 flex items-center justify-center rounded-xl text-ink-3 hover:text-ink-1 hover:bg-sunken transition-colors press cursor-pointer"
           title={
-            isPrivacy
+            privacyMode
               ? 'Disable privacy mode'
               : 'Enable privacy mode (blur amounts)'
           }
           aria-label={
-            isPrivacy
+            privacyMode
               ? 'Disable privacy mode'
               : 'Enable privacy mode (blur amounts)'
           }
         >
-          {isPrivacy ? (
+          {privacyMode ? (
             <EyeOff className="w-4 h-4 text-reward" />
           ) : (
             <Eye className="w-4 h-4" />

@@ -15,8 +15,12 @@ import {
   Target,
   FileSpreadsheet,
   Search,
+  Landmark,
+  FileText,
 } from 'lucide-react';
-import { useFinanceUi, AppView } from '../../context/FinanceContext';
+import { useShallow } from 'zustand/react/shallow';
+import { useFinanceStore } from '../../store/useFinanceStore';
+import type { AppView } from '../../store/types';
 import { useOverlayTransition } from '../../hooks/useOverlayTransition';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 
@@ -34,6 +38,7 @@ const DRAWER_SECTIONS: DrawerSection[] = [
   {
     title: 'Money',
     items: [
+      { id: 'accounts', label: 'Accounts & Cards', desc: 'Banks & credit cards', icon: Landmark },
       { id: 'budgets', label: 'Budgets', desc: 'Category limits', icon: PieChart },
       { id: 'recurring', label: 'Recurring Payments', desc: 'Bills & EMIs', icon: CalendarClock },
       { id: 'categories', label: 'Categories', desc: 'Tags & colors', icon: Tags },
@@ -43,6 +48,7 @@ const DRAWER_SECTIONS: DrawerSection[] = [
     title: 'Grow',
     items: [
       { id: 'investments', label: 'Investments', desc: 'Portfolio & assets', icon: TrendingUp },
+      { id: 'tax', label: 'Tax & FY', desc: '80C, 80D & LTCG', icon: FileText },
       { id: 'dreams', label: 'Goals & Dreams', desc: 'Target milestones', icon: Target },
       { id: 'emergency', label: 'Emergency Fund', desc: 'Safety runway', icon: ShieldCheck },
     ],
@@ -64,7 +70,14 @@ const DRAWER_SECTIONS: DrawerSection[] = [
 ];
 
 export const MobileMoreDrawer: React.FC<MobileMoreDrawerProps> = ({ isOpen, onClose }) => {
-  const { currentView, setCurrentView, darkMode, setDarkMode } = useFinanceUi();
+  const { currentView, setCurrentView, darkMode, setDarkMode } = useFinanceStore(
+    useShallow((s) => ({
+      currentView: s.currentView,
+      setCurrentView: s.setCurrentView,
+      darkMode: s.darkMode,
+      setDarkMode: s.setDarkMode,
+    }))
+  );
   const [searchQuery, setSearchQuery] = useState('');
 
   const { shouldRender, isAnimatingIn } = useOverlayTransition({

@@ -211,3 +211,83 @@ export function sanitizeDateString(input: string): string | null {
 
   return null;
 }
+
+export type PeriodMode = 'monthly' | 'quarterly' | 'fy';
+
+export interface FinancialYearRange {
+  startYear: number;
+  endYear: number;
+  label: string; // e.g. "FY 2026–27"
+  startDate: string; // YYYY-04-01
+  endDate: string; // YYYY-03-31
+}
+
+function toLocalDate(input: Date | string): Date {
+  if (input instanceof Date) return input;
+  if (/^\d{4}-\d{2}-\d{2}/.test(input)) {
+    const [y, m, d] = input.slice(0, 10).split('-').map(Number);
+    return new Date(y, m - 1, d);
+  }
+  const parsed = new Date(input);
+  return isNaN(parsed.getTime()) ? new Date() : parsed;
+}
+
+function formatYMD(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+/**
+ * Returns the Indian Financial Year range (Apr 1 to Mar 31) containing `date`.
+ * Example: 2026-03-31 -> FY 2025–26 (2025-04-01 to 2026-03-31)
+ * Example: 2026-04-01 -> FY 2026–27 (2026-04-01 to 2027-03-31)
+ */
+export function getFinancialYearRange(date: Date | string = new Date()): FinancialYearRange {
+  const d = toLocalDate(date);
+  const year = d.getFullYear();
+  const month = d.getMonth(); // 0 = Jan, 2 = Mar, 3 = Apr
+  const startYear = month >= 3 ? year : year - 1;
+  const endYear = startYear + 1;
+  return {
+    startYear,
+    endYear,
+    label: `FY ${startYear}–${String(endYear).slice(-2)}`,
+    startDate: `${startYear}-04-01`,
+    endDate: `${endYear}-03-31`,
+  };
+}
+
+export function getPeriodRange(
+  mode: PeriodMode,
+  referenceDate: Date | string = new Date()
+): { label: string; startDate: string; endDate: string } {
+  const d = toLocalDate(referenceDate);
+  if (mode === 'fy') {
+    const fy = getFinancialYearRange(d);
+    return { label: fy.label, startDate: fy.startDate, endDate: fy.endDate };
+  }
+  if (mode === 'quarterly') {
+    const fy = getFinancialYearRange(d);
+    const fyMonthIndex = (d.getMonth() - 3 + 12) % 12; // Apr=0 ... Mar=11
+    const q = Math.floor(fyMonthIndex / 3) + 1; // Q1..Q4
+    const qStartMonth = (3 + (q - 1) * 3) % 12;
+    const qStartYear = q <= 3 ? fy.startYear : fy.endYear;
+    const start = new Date(qStartYear, qStartMonth, 1);
+    const end = new Date(qStartYear, qStartMonth + 3, 0);
+    return {
+      label: `Q${q} ${fy.label}`,
+      startDate: formatYMD(start),
+      endDate: formatYMD(end),
+    };
+  }
+  const start = new Date(d.getFullYear(), d.getMonth(), 1);
+  const end = new Date(d.getFullYear(), d.getMonth() + 1, 0);
+  return {
+    label: `${MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()}`,
+    startDate: formatYMD(start),
+    endDate: formatYMD(end),
+  };
+}
+

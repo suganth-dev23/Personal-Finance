@@ -5,10 +5,13 @@ import {
   Cell,
   Tooltip,
 } from 'recharts';
-import { useFinance } from '../../context/FinanceContext';
+import { useShallow } from 'zustand/react/shallow';
+import { useFinanceStore } from '../../store/useFinanceStore';
+import { useCategorySpendingThisMonth, useMonthlyMetrics } from '../../store/hooks';
 import { formatINR, formatCompactINR } from '../../utils/currency';
 import { formatMonth, getCurrentMonthYear, getPreviousMonthKey } from '../../utils/date';
-import { AnimatedNumber } from '../common/AnimatedNumber';
+import { AnimatedCurrency } from '../ui/AnimatedCurrency';
+import { Money } from '../ui/Money';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 
 const PALETTE_FALLBACK = [
@@ -22,9 +25,19 @@ const PALETTE_FALLBACK = [
   '#64748B', // Slate
 ];
 
+interface CategoryTooltipPayloadItem {
+  payload: {
+    category: string;
+    spent: number;
+    budget: number;
+    percentUsed: number;
+    color?: string;
+  };
+}
+
 interface CategoryTooltipProps {
   active?: boolean;
-  payload?: any[];
+  payload?: CategoryTooltipPayloadItem[];
   totalExpense?: number;
 }
 
@@ -74,13 +87,15 @@ const CategoryTooltip: React.FC<CategoryTooltipProps> = ({ active, payload, tota
 };
 
 export const CategoryExpenseChart: React.FC = () => {
-  const {
-    transactions,
-    categories,
-    budgets,
-    categorySpendingThisMonth,
-    currentMonthExpense,
-  } = useFinance();
+  const { transactions, categories, budgets } = useFinanceStore(
+    useShallow((s) => ({
+      transactions: s.transactions,
+      categories: s.categories,
+      budgets: s.budgets,
+    }))
+  );
+  const categorySpendingThisMonth = useCategorySpendingThisMonth();
+  const { currentMonthExpense } = useMonthlyMetrics();
   const reducedMotion = useReducedMotion();
 
   const currentMonthKey = useMemo(() => getCurrentMonthYear().key, []);
@@ -273,11 +288,8 @@ export const CategoryExpenseChart: React.FC = () => {
             </div>
           )}
 
-          <span
-            data-money="true"
-            className="font-numeric tabular-nums text-xs font-bold text-ink-1 bg-sunken px-2.5 py-1 rounded-xl border border-line shrink-0"
-          >
-            {formatINR(activeMonthExpense)}
+          <span className="text-xs font-bold text-ink-1 bg-sunken px-2.5 py-1 rounded-xl border border-line shrink-0 inline-flex items-center">
+            <Money value={activeMonthExpense} size="xs" tone="neutral" sign="never" className="font-bold text-ink-1" />
           </span>
         </div>
       </div>
@@ -291,11 +303,11 @@ export const CategoryExpenseChart: React.FC = () => {
               'Equal to this month'
             ) : momComparison.isLowerThisMonth ? (
               <span className="text-positive">
-                This month is <span data-money="true">{formatINR(Math.abs(momComparison.diff))}</span> ({momComparison.pctDiff.toFixed(0)}%) lower
+                This month is <Money value={Math.abs(momComparison.diff)} size="xs" tone="positive" sign="never" className="font-semibold" /> ({momComparison.pctDiff.toFixed(0)}%) lower
               </span>
             ) : (
               <span className="text-negative">
-                This month is <span data-money="true">{formatINR(momComparison.diff)}</span> ({momComparison.pctDiff.toFixed(0)}%) higher
+                This month is <Money value={momComparison.diff} size="xs" tone="negative" sign="never" className="font-semibold" /> ({momComparison.pctDiff.toFixed(0)}%) higher
               </span>
             )}
           </span>
@@ -372,13 +384,8 @@ export const CategoryExpenseChart: React.FC = () => {
                   {hoveredItem ? (
                     formatCompactINR(hoveredItem.spent)
                   ) : (
-                    <AnimatedNumber
-                      key={selectedMonthKey}
-                      value={activeMonthExpense}
-                      formatter={formatCompactINR}
-                      duration={400}
-                      animateOnMount={true}
-                    />
+                    <AnimatedCurrency key={selectedMonthKey}
+                      value={activeMonthExpense} compact />
                   )}
                 </span>
                 {hoveredItem && activeMonthExpense > 0 && (
@@ -422,9 +429,7 @@ export const CategoryExpenseChart: React.FC = () => {
                     </span>
                   </div>
                   <div className="flex items-center gap-2 flex-shrink-0 font-numeric tabular-nums">
-                    <span className="font-semibold text-ink-1" data-money="true">
-                      {formatINR(cat.spent)}
-                    </span>
+                    <Money value={cat.spent} size="xs" tone="neutral" sign="never" className="font-semibold text-ink-1" />
                     <span className="text-xs text-ink-3 w-9 text-right font-medium">
                       {pct.toFixed(0)}%
                     </span>
@@ -442,9 +447,7 @@ export const CategoryExpenseChart: React.FC = () => {
                   </span>
                 </div>
                 <div className="flex items-center gap-2 flex-shrink-0 font-numeric tabular-nums">
-                  <span className="font-semibold text-ink-2" data-money="true">
-                    {formatINR(otherSpent)}
-                  </span>
+                  <Money value={otherSpent} size="xs" tone="neutral" sign="never" className="font-semibold text-ink-2" />
                   <span className="text-xs text-ink-3 w-9 text-right font-medium">
                     {otherPct.toFixed(0)}%
                   </span>

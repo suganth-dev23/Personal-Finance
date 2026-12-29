@@ -1,5 +1,7 @@
 import { useMemo } from 'react';
-import { useFinance, useFinanceData as useContextFinanceData } from '../context/FinanceContext';
+import { useShallow } from 'zustand/react/shallow';
+import { useFinanceStore } from '../store/useFinanceStore';
+import { useCategorySpendingThisMonth } from '../store/hooks';
 import {
   BudgetCategoryItem,
   BudgetFilterMode,
@@ -14,8 +16,6 @@ import {
   roundINR,
 } from '../utils/math';
 
-export { useContextFinanceData as useFinanceData };
-
 /**
  * Memoized time-series selector for the Cashflow Trajectory Chart.
  * Produces deterministic YYYY-MM `id` keys for Recharts point matching (CF-02),
@@ -26,7 +26,12 @@ export function useCashflowTrajectorySelector(
   timeframe: TimeframeWindow = '6M',
   selectedCategory: string | null = null
 ) {
-  const { transactions, isInitialized } = useFinance();
+  const { transactions, isInitialized } = useFinanceStore(
+    useShallow((s) => ({
+      transactions: s.transactions,
+      isInitialized: s.isInitialized,
+    }))
+  );
 
   const series = useMemo<CashflowPoint[]>(
     () => buildCashflowSeries(transactions, timeframe, selectedCategory),
@@ -69,7 +74,13 @@ export function useBudgetCategoriesSelector(
   filter: BudgetFilterMode = 'all',
   sortBy: BudgetSortOrder = 'utilization'
 ) {
-  const { budgets, categories, categorySpendingThisMonth } = useFinance();
+  const { budgets, categories } = useFinanceStore(
+    useShallow((s) => ({
+      budgets: s.budgets,
+      categories: s.categories,
+    }))
+  );
+  const categorySpendingThisMonth = useCategorySpendingThisMonth();
 
   const rawItems = useMemo<BudgetCategoryItem[]>(() => {
     const safeBudgets = Array.isArray(budgets) ? budgets : [];

@@ -1,5 +1,5 @@
 import React from 'react';
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
 import { SPRING_SNAPPY } from '../../lib/motion-tokens';
 
 export interface SegmentedPillOption<T extends string> {
@@ -59,7 +59,7 @@ export function SegmentedPill<T extends string>({
             }`}
           >
             {isActive && (
-              <motion.span
+              <m.span
                 layoutId={layoutId}
                 transition={SPRING_SNAPPY}
                 className="absolute inset-0 -z-10 rounded-lg bg-surface dark:bg-line shadow-xs border border-line/60"
@@ -69,7 +69,7 @@ export function SegmentedPill<T extends string>({
             <span>{option.label}</span>
             {option.badge !== undefined && (
               <span
-                className={`font-numeric tabular-nums text-[11px] font-bold px-1.5 py-0.2 rounded-md ${
+                className={`font-numeric tabular-nums text-[11px] font-bold px-1.5 py-0.2 rounded-lg ${
                   isActive
                     ? 'bg-primary-tint text-primary'
                     : 'bg-line/70 text-ink-3'

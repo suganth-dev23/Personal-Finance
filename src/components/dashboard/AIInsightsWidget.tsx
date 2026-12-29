@@ -1,10 +1,17 @@
 import React from 'react';
 import { Sparkles, ArrowRight, Key } from 'lucide-react';
-import { useFinance } from '../../context/FinanceContext';
+import { useShallow } from 'zustand/react/shallow';
+import { useFinanceStore } from '../../store/useFinanceStore';
 import { formatDateTime } from '../../utils/date';
 
 export const AIInsightsWidget: React.FC = () => {
- const { aiReports, aiSettings, setCurrentView } = useFinance();
+ const { aiReports, aiSettings, setCurrentView } = useFinanceStore(
+  useShallow((s) => ({
+   aiReports: s.aiReports,
+   aiSettings: s.aiSettings,
+   setCurrentView: s.setCurrentView,
+  }))
+ );
  const latestReport = aiReports[0];
 
  return (

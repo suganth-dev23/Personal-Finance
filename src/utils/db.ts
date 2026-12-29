@@ -1,7 +1,7 @@
 import { openDB, DBSchema, IDBPDatabase } from 'idb';
 export function isQuotaExceededError(err: unknown): boolean {
   if (!err || typeof err !== 'object') return false;
-  const error = err as Record<string, any>;
+  const error = err as Record<string, unknown>;
   return (
     error.name === 'QuotaExceededError' ||
     error.code === 22 ||
@@ -12,6 +12,7 @@ export function isQuotaExceededError(err: unknown): boolean {
 
 import {
   Transaction,
+  SplitEntry,
   Category,
   Budget,
   EmergencyFund,
@@ -26,6 +27,7 @@ import {
   RecurringPayment,
   RecurringPaymentLog,
   GamificationState,
+  Account,
 } from '../types/finance';
 
 export interface UserPreferences {
@@ -113,10 +115,14 @@ export interface DhanVedaDBSchema extends DBSchema {
     key: string;
     value: GamificationState & { id: string };
   };
+  accounts: {
+    key: string;
+    value: Account;
+  };
 }
 
 const DB_NAME = 'dhanveda_db';
-const DB_VERSION = 6;
+const DB_VERSION = 7;
 
 let dbPromise: Promise<IDBPDatabase<DhanVedaDBSchema>> | null = null;
 let cachedDB: IDBPDatabase<DhanVedaDBSchema> | null = null;
@@ -230,6 +236,11 @@ export function getDB(): Promise<IDBPDatabase<DhanVedaDBSchema>> {
         // Gamification store (version 5)
         if (!db.objectStoreNames.contains('gamification')) {
           db.createObjectStore('gamification', { keyPath: 'id' });
+        }
+
+        // Accounts store (version 7)
+        if (!db.objectStoreNames.contains('accounts')) {
+          db.createObjectStore('accounts', { keyPath: 'id' });
         }
       },
     })
@@ -497,8 +508,9 @@ export async function normalizeSplitData(): Promise<void> {
     const txToSplitEntryIdMap = new Map<string, string>();
 
     for (const tx of allTxs) {
-      if (tx.splitWith && !Array.isArray(tx.splitWith) && typeof tx.splitWith === 'object') {
-        const oldSplit = tx.splitWith as any;
+      const rawSplit: unknown = tx.splitWith;
+      if (rawSplit && !Array.isArray(rawSplit) && typeof rawSplit === 'object') {
+        const oldSplit = rawSplit as Pick<SplitEntry, 'amount'> & Partial<SplitEntry>;
         const splitId = oldSplit.id || `split-${tx.id}-1`;
         tx.splitWith = [{
           id: splitId,
@@ -537,15 +549,15 @@ export async function normalizeSplitData(): Promise<void> {
 
 // Storage helpers
 export async function getAllFromStore<T>(
-  storeName: 'transactions' | 'categories' | 'budgets' | 'investments' | 'dreams' | 'aiReports' | 'contacts' | 'settlements' | 'recurringPayments' | 'recurringPaymentLogs'
+  storeName: 'transactions' | 'categories' | 'budgets' | 'investments' | 'dreams' | 'aiReports' | 'contacts' | 'settlements' | 'recurringPayments' | 'recurringPaymentLogs' | 'accounts'
 ): Promise<T[]> {
   const db = await getDB();
   return (await db.getAll(storeName)) as T[];
 }
 
 /**
- * Single-transaction bulk reader for all 13 stores on startup.
- * Avoids opening 13 separate IndexedDB transactions and eliminates readwrite lock contention.
+ * Single-transaction bulk reader for all 14 stores on startup.
+ * Avoids opening 14 separate IndexedDB transactions and eliminates readwrite lock contention.
  */
 export async function loadAllStoresFromDB() {
   const db = await getDB();
@@ -564,6 +576,7 @@ export async function loadAllStoresFromDB() {
       'userPreferences',
       'recurringPayments',
       'recurringPaymentLogs',
+      'accounts',
     ],
     'readonly'
   );
@@ -582,6 +595,7 @@ export async function loadAllStoresFromDB() {
     dbPrefs,
     dbRecPay,
     dbRecLogs,
+    dbAccounts,
   ] = await Promise.all([
     tx.objectStore('transactions').getAll(),
     tx.objectStore('categories').getAll(),
@@ -596,6 +610,7 @@ export async function loadAllStoresFromDB() {
     tx.objectStore('userPreferences').get('general'),
     tx.objectStore('recurringPayments').getAll(),
     tx.objectStore('recurringPaymentLogs').getAll(),
+    tx.objectStore('accounts').getAll(),
   ]);
 
   return {
@@ -612,6 +627,7 @@ export async function loadAllStoresFromDB() {
     dbPrefs,
     dbRecPay,
     dbRecLogs,
+    dbAccounts,
   };
 }
 
@@ -625,8 +641,29 @@ export type ArrayStoreName =
   | 'contacts'
   | 'settlements'
   | 'recurringPayments'
-  | 'recurringPaymentLogs';
+  | 'recurringPaymentLogs'
+  | 'accounts';
 
+export type SingleStoreName =
+  | 'emergencyFund'
+  | 'aiSettings'
+  | 'userPreferences'
+  | 'gamification';
+
+interface TypedWritableStore<T extends { id: string }> {
+  clear(): Promise<void>;
+  delete(key: string): Promise<void>;
+  put(value: T): Promise<string>;
+}
+
+export async function saveAllToStore<S extends ArrayStoreName>(
+  storeName: S,
+  items: DhanVedaDBSchema[S]['value'][]
+): Promise<void>;
+export async function saveAllToStore<T extends { id: string }>(
+  storeName: ArrayStoreName,
+  items: T[]
+): Promise<void>;
 export async function saveAllToStore<T extends { id: string }>(
   storeName: ArrayStoreName,
   items: T[]
@@ -636,9 +673,10 @@ export async function saveAllToStore<T extends { id: string }>(
   try {
     const db = await getDB();
     const tx = db.transaction(storeName, 'readwrite');
-    await tx.store.clear();
+    const store = tx.store as unknown as TypedWritableStore<T>;
+    await store.clear();
     for (const item of validItems) {
-      await tx.store.put(item as any);
+      await store.put(item);
     }
     await tx.done;
   } catch (err) {
@@ -651,9 +689,13 @@ export async function saveAllToStore<T extends { id: string }>(
   }
 }
 
-function hasItemChanged(a: any, b: any): boolean {
+function isRecordObject(val: unknown): val is Record<string, unknown> {
+  return typeof val === 'object' && val !== null;
+}
+
+function hasItemChanged(a: unknown, b: unknown): boolean {
   if (a === b) return false;
-  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return true;
+  if (!isRecordObject(a) || !isRecordObject(b)) return true;
   // O(1) early comparison by updatedAt timestamp if present (O2)
   if (typeof a.updatedAt === 'string' && typeof b.updatedAt === 'string') {
     if (a.updatedAt !== b.updatedAt) return true;
@@ -675,6 +717,16 @@ function hasItemChanged(a: any, b: any): boolean {
   return false;
 }
 
+export async function persistDiff<S extends ArrayStoreName>(
+  storeName: S,
+  prevItems: DhanVedaDBSchema[S]['value'][],
+  nextItems: DhanVedaDBSchema[S]['value'][]
+): Promise<boolean>;
+export async function persistDiff<T extends { id: string }>(
+  storeName: ArrayStoreName,
+  prevItems: T[],
+  nextItems: T[]
+): Promise<boolean>;
 export async function persistDiff<T extends { id: string }>(
   storeName: ArrayStoreName,
   prevItems: T[],
@@ -721,11 +773,12 @@ export async function persistDiff<T extends { id: string }>(
   try {
     const db = await getDB();
     const tx = db.transaction(storeName, 'readwrite');
+    const store = tx.store as unknown as TypedWritableStore<T>;
     for (const id of toDelete) {
-      await tx.store.delete(id);
+      await store.delete(id);
     }
     for (const item of toPut) {
-      await tx.store.put(item as any);
+      await store.put(item);
     }
     await tx.done;
     return true;
@@ -739,6 +792,18 @@ export async function persistDiff<T extends { id: string }>(
   }
 }
 
+export function persistDiffSync<S extends ArrayStoreName>(
+  db: IDBPDatabase<DhanVedaDBSchema>,
+  storeName: S,
+  prevItems: DhanVedaDBSchema[S]['value'][],
+  nextItems: DhanVedaDBSchema[S]['value'][]
+): void;
+export function persistDiffSync<T extends { id: string }>(
+  db: IDBPDatabase<DhanVedaDBSchema>,
+  storeName: ArrayStoreName,
+  prevItems: T[],
+  nextItems: T[]
+): void;
 export function persistDiffSync<T extends { id: string }>(
   db: IDBPDatabase<DhanVedaDBSchema>,
   storeName: ArrayStoreName,
@@ -785,11 +850,12 @@ export function persistDiffSync<T extends { id: string }>(
 
   try {
     const tx = db.transaction(storeName, 'readwrite');
+    const store = tx.store as unknown as TypedWritableStore<T>;
     for (const id of toDelete) {
-      tx.store.delete(id);
+      store.delete(id);
     }
     for (const item of toPut) {
-      tx.store.put(item as any);
+      store.put(item);
     }
     tx.done.catch(err => {
       console.error(`[DB] Async transaction error in persistDiffSync for "${storeName}":`, err);
@@ -800,21 +866,40 @@ export function persistDiffSync<T extends { id: string }>(
 }
 
 
+export async function getSingleRecord<S extends SingleStoreName>(
+  storeName: S,
+  id?: string
+): Promise<DhanVedaDBSchema[S]['value'] | undefined>;
 export async function getSingleRecord<T>(
-  storeName: 'emergencyFund' | 'aiSettings' | 'userPreferences' | 'gamification',
+  storeName: SingleStoreName,
+  id?: string
+): Promise<T | undefined>;
+export async function getSingleRecord<T>(
+  storeName: SingleStoreName,
   id = 'current'
 ): Promise<T | undefined> {
   const db = await getDB();
   return (await db.get(storeName, id)) as T | undefined;
 }
 
+export async function saveSingleRecord<S extends SingleStoreName>(
+  storeName: S,
+  data: DhanVedaDBSchema[S]['value']
+): Promise<void>;
 export async function saveSingleRecord<T extends { id: string }>(
-  storeName: 'emergencyFund' | 'aiSettings' | 'userPreferences' | 'gamification',
+  storeName: SingleStoreName,
+  data: T
+): Promise<void>;
+export async function saveSingleRecord<T extends { id: string }>(
+  storeName: SingleStoreName,
   data: T
 ): Promise<void> {
   try {
     const db = await getDB();
-    await db.put(storeName, data as any);
+    const tx = db.transaction(storeName, 'readwrite');
+    const store = tx.store as unknown as TypedWritableStore<T>;
+    await store.put(data);
+    await tx.done;
   } catch (err) {
     if (isQuotaExceededError(err)) {
       console.error(`[DB] Storage quota exceeded while saving "${storeName}":`, err);
@@ -850,6 +935,7 @@ export async function clearAllStores(): Promise<void> {
     db.clear('recurringPayments'),
     db.clear('recurringPaymentLogs'),
     db.clear('gamification'),
+    db.clear('accounts'),
     db.clear('tombstones'),
     db.put('emergencyFund', {
       id: 'current',
@@ -873,7 +959,7 @@ export async function addTombstone(store: SyncableStoreName, id: string): Promis
       store,
       deletedAt: new Date().toISOString(),
     };
-    await db.put('tombstones', tombstone as any);
+    await db.put('tombstones', tombstone);
   } catch (err) {
     console.error('[DB] Error recording tombstone:', err);
   }
@@ -931,11 +1017,11 @@ export async function saveTombstones(records: TombstoneRecord[]): Promise<void> 
     const tx = db.transaction('tombstones', 'readwrite');
     for (const record of records) {
       if (record && record.id && record.store) {
-        const item = {
+        const item: TombstoneRecord & { compositeId: string } = {
           ...record,
           compositeId: `${record.store}:${record.id}`,
         };
-        await tx.store.put(item as any);
+        await tx.store.put(item);
       }
     }
     await tx.done;
@@ -955,7 +1041,7 @@ export async function purgeOldTombstones(retentionDays = 90): Promise<void> {
     const tx = db.transaction('tombstones', 'readwrite');
     for (const t of allTombstones) {
       if (t.deletedAt < cutoffTime) {
-        const key = (t as any).compositeId || `${t.store}:${t.id}`;
+        const key = t.compositeId || `${t.store}:${t.id}`;
         await tx.store.delete(key);
       }
     }

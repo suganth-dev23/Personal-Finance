@@ -29,7 +29,24 @@ SEED = """async (N)=>{ const db=await new Promise((ok,err)=>{const r=indexedDB.o
     out.push({...b,id:'perf-'+i,description:'ROW-'+String(i).padStart(4,'0'),date:d.toISOString().slice(0,10),createdAt:d.toISOString(),updatedAt:d.toISOString()}) }
   await new Promise((ok,err)=>{const tx=db.transaction('transactions','readwrite'),s=tx.objectStore('transactions'); s.clear(); out.forEach(o=>s.put(o)); tx.oncomplete=ok; tx.onerror=()=>err(tx.error)});
   db.close(); return out.length }"""
-CLICK = "(l)=>{const b=[...document.querySelectorAll('button')].find(x=>{const t=x.textContent.trim(); return t.startsWith(l) || (l==='History' && t.startsWith('Ledger'))}); if(b) b.click(); return !!b}"
+CLICK = """(l)=>{
+  const aliases = l === 'History' || l === 'Transactions' || l === 'Ledger'
+    ? ['History', 'Transactions', 'Ledger']
+    : l === 'Home' || l === 'Dashboard'
+      ? ['Home', 'Dashboard']
+      : [l];
+  const isVis = x => {
+    const r = x.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && getComputedStyle(x).visibility !== 'hidden';
+  };
+  const b = [...document.querySelectorAll('button')].filter(isVis).find(x => {
+    const t = (x.textContent || '').trim();
+    const a = (x.getAttribute('aria-label') || '').trim();
+    return aliases.some(lbl => t.startsWith(lbl) || a === lbl || a.startsWith(lbl));
+  });
+  if (b) b.click();
+  return !!b;
+}"""
 POPUPS = "()=>{const b=[...document.querySelectorAll('button')].find(x=>x.textContent.includes('Collect & Continue')); b&&b.click(); return !!b}"
 BLOCKED = "()=>Math.round(window.__lt.reduce((a,d)=>a+Math.max(0,d-50),0))"
 
@@ -49,9 +66,29 @@ def go(pg, label):
     pg.wait_for_timeout(800); pg.evaluate("()=>{window.__lt=[]}")
     t0 = time.time(); ok = pg.evaluate(CLICK, label)
     if not ok:
-        pg.evaluate("""()=>{const m=[...document.querySelectorAll('button')].find(x=>x.textContent.trim().startsWith('More')||x.getAttribute('aria-label')==='Open more tools and views'); if(m) m.click()}""")
-        pg.wait_for_timeout(400)
-        ok = pg.evaluate(CLICK, label)
+        more_clicked = pg.evaluate("""()=>{
+          const isVis = x => {
+            const r = x.getBoundingClientRect();
+            return r.width > 0 && r.height > 0 && getComputedStyle(x).visibility !== 'hidden';
+          };
+          const m = [...document.querySelectorAll('button')].filter(isVis).find(x =>
+            x.getAttribute('aria-label') === 'Open more tools and views' ||
+            (x.getAttribute('aria-label') || '').startsWith('More') ||
+            (x.textContent || '').trim().startsWith('More')
+          );
+          if (m) m.click();
+          return !!m;
+        }""")
+        if more_clicked:
+            try:
+                pg.wait_for_function(
+                    "()=>{const d=document.querySelector('[role=\"dialog\"][aria-labelledby=\"drawer-title\"]'); return d && !d.className.includes('translate-y-full')}",
+                    timeout=2000,
+                )
+            except Exception:
+                pass
+            pg.wait_for_timeout(300)
+            ok = pg.evaluate(CLICK, label)
     pg.evaluate("()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")
     first_paint_ms = round((time.time() - t0) * 1000)
     return {"found": ok, "first_paint_ms": first_paint_ms, "blocked_ms": settle(pg)}

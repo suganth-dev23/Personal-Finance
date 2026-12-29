@@ -1,12 +1,12 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import {
   CheckSquare,
   Square,
   AlertTriangle,
-  Trash2,
 } from 'lucide-react';
-import { StagedTransaction, Category, PaymentMethod } from '../../types/finance';
-import { roundCurrency } from '../../utils/currency';
+import { StagedTransaction, Category } from '../../types/finance';
+import { useWindowVirtualizer } from '../../hooks/useWindowVirtualizer';
+import { StagingTableRow } from './StagingTableRow';
 
 interface ReviewStagingTableProps {
   stagedList: StagedTransaction[];
@@ -21,17 +21,6 @@ interface ReviewStagingTableProps {
   onBulkSetCategory?: (categoryName: string) => void;
 }
 
-const PAYMENT_METHODS: PaymentMethod[] = [
-  'UPI',
-  'Credit Card',
-  'Debit Card',
-  'Net Banking',
-  'Bank Transfer',
-  'Cash',
-  'Cheque',
-  'Other',
-];
-
 export const ReviewStagingTable: React.FC<ReviewStagingTableProps> = ({
   stagedList,
   categories,
@@ -44,6 +33,14 @@ export const ReviewStagingTable: React.FC<ReviewStagingTableProps> = ({
   onRemoveSelected,
   onBulkSetCategory,
 }) => {
+  const tableRef = useRef<HTMLTableSectionElement>(null);
+  const virtualizer = useWindowVirtualizer({
+    count: stagedList.length,
+    estimateHeight: 58,
+    overscan: 10,
+    threshold: 50,
+    containerRef: tableRef,
+  });
   const selectedCount = stagedList.filter(t => t.selected).length;
   const duplicateCount = stagedList.filter(t => t.isDuplicate).length;
 
@@ -187,148 +184,31 @@ export const ReviewStagingTable: React.FC<ReviewStagingTableProps> = ({
               <th className="py-3 px-3 text-center w-12"></th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-line text-xs">
-            {stagedList.map(row => {
+          <tbody ref={tableRef} className="divide-y divide-line text-xs">
+            {virtualizer.isVirtual && virtualizer.topSpacerHeight > 0 && (
+              <tr aria-hidden="true">
+                <td colSpan={8} style={{ height: virtualizer.topSpacerHeight, padding: 0, border: 0 }} />
+              </tr>
+            )}
+            {virtualizer.virtualItems.map(({ index }) => {
+              const row = stagedList[index];
+              if (!row) return null;
               return (
-                <tr
+                <StagingTableRow
                   key={row.tempId}
-                  className={`hover:bg-sunken/80 transition-colors ${
-                    row.isDuplicate ? 'bg-sunken/30 dark:bg-sunken/20' : ''
-                  }`}
-                >
-                  {/* Checkbox */}
-                  <td className="py-3 px-3 text-center">
-                    <button
-                      type="button"
-                      onClick={() => onToggleSelect(row.tempId)}
-                      className="text-ink-3 hover:text-slate-600 dark:hover:text-slate-200"
-                    >
-                      {row.selected ? (
-                        <CheckSquare className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                      ) : (
-                        <Square className="w-4 h-4" />
-                      )}
-                    </button>
-                  </td>
-
-                  {/* Date Input */}
-                  <td className="py-3 px-3 whitespace-nowrap">
-                    <input
-                      type="date"
-                      value={row.date}
-                      onChange={e => onUpdateRow(row.tempId, { date: e.target.value })}
-                      className="py-1 px-2 bg-sunken border border-line rounded-xl text-xs text-ink-1 font-numeric focus:outline-none focus:ring-1 focus:ring-primary"
-                    />
-                  </td>
-
-                  {/* Description Input */}
-                  <td className="py-3 px-3 min-w-[200px]">
-                    <div className="space-y-1">
-                      <input
-                        type="text"
-                        value={row.description}
-                        onChange={e => onUpdateRow(row.tempId, { description: e.target.value })}
-                        className="w-full py-1 px-2 bg-sunken border border-line rounded-xl text-xs font-semibold text-ink-1 focus:outline-none focus:ring-1 focus:ring-primary"
-                      />
-                      {row.isDuplicate && (
-                        <p className="text-xs text-ink-3 font-medium flex items-center gap-1">
-                          <AlertTriangle className="w-3 h-3 flex-shrink-0" />
-                          <span>{row.duplicateReason}</span>
-                        </p>
-                      )}
-                    </div>
-                  </td>
-
-                  {/* Type Select */}
-                  <td className="py-3 px-3 whitespace-nowrap">
-                    <select
-                      value={row.type}
-                      onChange={e => onUpdateRow(row.tempId, { type: e.target.value as any })}
-                      className={`py-1 px-2 rounded-xl text-xs font-bold border transition-colors ${
-                        row.type === 'credit'
-                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60'
-                          : 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60'
-                      }`}
-                    >
-                      <option value="debit">Debit (Expense)</option>
-                      <option value="credit">Credit (Income)</option>
-                    </select>
-                  </td>
-
-                  {/* Category Dropdown */}
-                  <td className="py-3 px-3 whitespace-nowrap">
-                    <select
-                      value={row.category}
-                      onChange={e => onUpdateRow(row.tempId, { category: e.target.value })}
-                      className="py-1 px-2 bg-sunken border border-line rounded-xl text-xs font-medium text-ink-1 focus:outline-none focus:ring-1 focus:ring-primary"
-                    >
-                      {row.category && !categories.some(c => c.name === row.category) && (
-                        <option value={row.category}>
-                          {row.category}
-                        </option>
-                      )}
-                      {categories.map(c => (
-                        <option key={c.id} value={c.name}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-
-                  {/* Payment Method */}
-                  <td className="py-3 px-3 whitespace-nowrap">
-                    <select
-                      value={row.paymentMethod}
-                      onChange={e => onUpdateRow(row.tempId, { paymentMethod: e.target.value as PaymentMethod })}
-                      className="py-1 px-2 bg-sunken border border-line rounded-xl text-xs text-ink-1 focus:outline-none focus:ring-1 focus:ring-primary"
-                    >
-                      {PAYMENT_METHODS.map(m => (
-                        <option key={m} value={m}>
-                          {m}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-
-                  {/* Amount Input: prevents <= 0 and NaN */}
-                  <td className="py-3 px-3 text-right whitespace-nowrap">
-                    <input
-                      type="number"
-                      step="any"
-                      min="0.01"
-                      value={row.amount}
-                      onChange={e => {
-                        const val = parseFloat(e.target.value);
-                        if (!isNaN(val) && val > 0) {
-                          onUpdateRow(row.tempId, { amount: val });
-                        }
-                      }}
-                      onBlur={e => {
-                        const val = parseFloat(e.target.value);
-                        if (isNaN(val) || val <= 0) {
-                          onUpdateRow(row.tempId, { amount: row.amount > 0 ? roundCurrency(row.amount) : 1 });
-                        } else {
-                          onUpdateRow(row.tempId, { amount: roundCurrency(val) });
-                        }
-                      }}
-                      className="font-numeric tabular-nums w-24 py-1 px-2 text-right font-bold bg-sunken border border-line rounded-xl text-xs text-ink-1 focus:outline-none focus:ring-1 focus:ring-primary"
-                    />
-                  </td>
-
-                  {/* Remove row */}
-                  <td className="py-3 px-3 text-center whitespace-nowrap">
-                    <button
-                      type="button"
-                      onClick={() => onRemoveRow(row.tempId)}
-                      className="p-1 rounded text-ink-3 hover:text-rose-600 dark:hover:text-rose-400 transition-colors"
-                      title="Exclude Row"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </td>
-                </tr>
+                  row={row}
+                  categories={categories}
+                  onToggleSelect={onToggleSelect}
+                  onUpdateRow={onUpdateRow}
+                  onRemoveRow={onRemoveRow}
+                />
               );
             })}
+            {virtualizer.isVirtual && virtualizer.bottomSpacerHeight > 0 && (
+              <tr aria-hidden="true">
+                <td colSpan={8} style={{ height: virtualizer.bottomSpacerHeight, padding: 0, border: 0 }} />
+              </tr>
+            )}
           </tbody>
         </table>
       </div>

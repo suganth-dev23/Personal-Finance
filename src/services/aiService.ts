@@ -2,9 +2,27 @@ import { AISettings, AIProvider } from '../types/finance';
 import { formatINR } from '../utils/currency';
 
 export const DEFAULT_AI_MODELS: Record<AIProvider, string> = {
-  gemini: 'gemini-3.7-flash',
+  gemini: 'gemini-2.5-flash',
   openai: 'gpt-4o-mini',
-  anthropic: 'claude-3-5-haiku-20241022',
+  anthropic: 'claude-haiku-4-5',
+};
+
+export const RECOMMENDED_AI_MODELS: Record<AIProvider, Array<{ id: string; label: string }>> = {
+  gemini: [
+    { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash (Default, Fast)' },
+    { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro (Deep Reasoning)' },
+    { id: 'gemini-2.0-flash', label: 'Gemini 2.0 Flash' },
+  ],
+  openai: [
+    { id: 'gpt-4o-mini', label: 'GPT-4o mini (Default, Fast)' },
+    { id: 'gpt-4o', label: 'GPT-4o (Flagship)' },
+    { id: 'gpt-4.1-mini', label: 'GPT-4.1 mini' },
+  ],
+  anthropic: [
+    { id: 'claude-haiku-4-5', label: 'Claude Haiku 4.5 (Default, Fast)' },
+    { id: 'claude-sonnet-4-5', label: 'Claude Sonnet 4.5 (Balanced)' },
+    { id: 'claude-sonnet-4-20250514', label: 'Claude Sonnet 4' },
+  ],
 };
 
 export function resolveAIModel(provider: AIProvider, model?: string): string {
@@ -254,11 +272,11 @@ export async function generateFinancialSummary(
     }
 
     throw new Error(`Unsupported AI provider: ${provider}`);
-  } catch (err: any) {
-    if (err?.name === 'AbortError') {
+  } catch (err: unknown) {
+    if (err instanceof Error && err.name === 'AbortError') {
       throw new Error(`Request timed out after 30 seconds while contacting ${provider.toUpperCase()}. Please check your network connection and try again.`);
     }
-    if (err?.name === 'TypeError' && err?.message?.includes('fetch')) {
+    if (err instanceof Error && err.name === 'TypeError' && err.message.includes('fetch')) {
       throw new Error(`Network/CORS error connecting to ${provider.toUpperCase()}. Check your internet connection or verify provider browser access.`);
     }
     throw err;

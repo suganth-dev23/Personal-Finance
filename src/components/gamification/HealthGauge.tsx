@@ -1,13 +1,12 @@
 import React from 'react';
 import { ShieldCheck, TrendingUp, TrendingDown, Minus, ArrowRight, Award } from 'lucide-react';
 import { useGamification } from '../../context/GamificationContext';
-import { useFinance } from '../../context/FinanceContext';
-import { AnimatedNumber } from '../common/AnimatedNumber';
+import { useFinanceStore } from '../../store/useFinanceStore';
 import { useAnimatedProgress } from '../../hooks/useAnimatedProgress';
 
 export const HealthGauge: React.FC = () => {
  const { healthScore, unlockedCount, badges } = useGamification();
- const { setCurrentView } = useFinance();
+ const setCurrentView = useFinanceStore((s) => s.setCurrentView);
 
  const {
  overallScore,
@@ -105,7 +104,7 @@ export const HealthGauge: React.FC = () => {
  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-500/10 text-amber-700 dark:text-reward border border-amber-500/20">
  <ShieldCheck className="w-3 h-3" /> Financial Pulse
  </span>
- <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold border ${statusColor}`}>
+ <span className={`inline-flex items-center px-2 py-0.5 rounded-lg text-xs font-bold border ${statusColor}`}>
  Grade {grade}
  </span>
  </div>
@@ -206,10 +205,7 @@ export const HealthGauge: React.FC = () => {
  ? 'text-amber-600 dark:text-amber-400'
  : 'text-ink-1'
  }`}>
- <AnimatedNumber
- value={overallScore}
- format={n => Math.round(n).toString()}
- />
+ {Math.round(overallScore)}
  </span>
  <span className="text-xs font-bold text-ink-3 font-numeric">/100</span>
  </div>
@@ -226,7 +222,7 @@ export const HealthGauge: React.FC = () => {
  <TrendingUp className="w-3 h-3 mr-0.5" /> Improving
  </span>
  ) : trend === 'down' ? (
- <span className="text-rose-600 dark:text-rose-400 bg-rose-500/10 border border-rose-500/20 px-2 py-0.5 rounded-md flex items-center font-bold animate-pulse-danger-infinite">
+ <span className="text-rose-600 dark:text-rose-400 bg-rose-500/10 border border-rose-500/20 px-2 py-0.5 rounded-lg flex items-center font-bold animate-pulse-danger-infinite">
  <TrendingDown className="w-3 h-3 mr-0.5" /> Softening
  </span>
  ) : (

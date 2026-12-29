@@ -6,7 +6,8 @@ import {
   MoreHorizontal,
   Plus,
 } from 'lucide-react';
-import { useFinanceUi } from '../../context/FinanceContext';
+import { useShallow } from 'zustand/react/shallow';
+import { useFinanceStore } from '../../store/useFinanceStore';
 
 interface MobileNavProps {
   onOpenMore: () => void;
@@ -14,7 +15,12 @@ interface MobileNavProps {
 }
 
 export const MobileNav: React.FC<MobileNavProps> = ({ onOpenMore, onOpenAddTx }) => {
-  const { currentView, setCurrentView } = useFinanceUi();
+  const { currentView, setCurrentView } = useFinanceStore(
+    useShallow((s) => ({
+      currentView: s.currentView,
+      setCurrentView: s.setCurrentView,
+    }))
+  );
 
   return (
     <nav

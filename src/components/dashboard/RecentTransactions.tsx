@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { ChevronRight } from 'lucide-react';
-import { useFinance } from '../../context/FinanceContext';
+import { useShallow } from 'zustand/react/shallow';
+import { useFinanceStore } from '../../store/useFinanceStore';
 import { formatINR } from '../../utils/currency';
 import { formatDate } from '../../utils/date';
 import { IconRenderer } from '../common/IconRenderer';
@@ -14,7 +15,14 @@ interface RecentTransactionsProps {
 }
 
 export const RecentTransactions: React.FC<RecentTransactionsProps> = ({ onEditTransaction }) => {
-  const { transactions, categories, contacts, setCurrentView } = useFinance();
+  const { transactions, categories, contacts, setCurrentView } = useFinanceStore(
+    useShallow((s) => ({
+      transactions: s.transactions,
+      categories: s.categories,
+      contacts: s.contacts,
+      setCurrentView: s.setCurrentView,
+    }))
+  );
   const { containerRef, getChildStyle } = useStaggerChildren(40);
 
   // Sort descending (newest transaction first)
@@ -141,8 +149,9 @@ export const RecentTransactions: React.FC<RecentTransactionsProps> = ({ onEditTr
                         </span>
                         {hasSplits && (
                           <span
+                            data-money="true"
                             title={splitTooltip || undefined}
-                            className={`inline-flex items-center px-1.5 py-0.5 rounded-md text-xs font-medium font-numeric ${
+                            className={`inline-flex items-center px-1.5 py-0.5 rounded-lg text-xs font-medium font-numeric ${
                               isSplitSettled
                                 ? 'bg-sunken text-ink-3 line-through'
                                 : isTheyOweMe

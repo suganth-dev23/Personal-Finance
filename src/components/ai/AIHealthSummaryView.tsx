@@ -12,13 +12,20 @@ import {
  ShieldCheck,
  RefreshCw,
 } from 'lucide-react';
-import { useFinance } from '../../context/FinanceContext';
+import { useShallow } from 'zustand/react/shallow';
+import { useFinanceStore } from '../../store/useFinanceStore';
+import {
+  useMonthlyMetrics,
+  useInvestmentMetrics,
+  useEmergencyFundRunwayMonths,
+} from '../../store/hooks';
 import { useToast } from '../../context/ToastContext';
 import { AIProvider } from '../../types/finance';
 import { DEFAULT_AI_MODELS, generateFinancialSummary } from '../../services/aiService';
 import { formatDateTime, getTodayString } from '../../utils/date';
-import { formatINR } from '../../utils/currency';
+import { Money } from '../ui/Money';
 import { copyToClipboard } from '../../utils/clipboard';
+import { AICopilotChat } from './AICopilotChat';
 
 const PROVIDER_INFO: Record<AIProvider, { name: string; tag: string; link: string; defaultModel: string; note: string }> = {
  gemini: {
@@ -45,19 +52,26 @@ const PROVIDER_INFO: Record<AIProvider, { name: string; tag: string; link: strin
 };
 
 export const AIHealthSummaryView: React.FC = () => {
- const {
- aiSettings,
- updateAISettings,
- aiReports,
- saveAIReport,
- deleteAIReport,
- getAggregatesForAI,
- currentMonthIncome,
- currentMonthExpense,
- currentMonthSavingsRate,
- totalInvestmentValue,
- emergencyFundRunwayMonths,
- } = useFinance();
+  const {
+    aiSettings,
+    updateAISettings,
+    aiReports,
+    saveAIReport,
+    deleteAIReport,
+    getAggregatesForAI,
+  } = useFinanceStore(
+    useShallow((s) => ({
+      aiSettings: s.aiSettings,
+      updateAISettings: s.updateAISettings,
+      aiReports: s.aiReports,
+      saveAIReport: s.saveAIReport,
+      deleteAIReport: s.deleteAIReport,
+      getAggregatesForAI: s.getAggregatesForAI,
+    }))
+  );
+  const { currentMonthIncome, currentMonthExpense, currentMonthSavingsRate } = useMonthlyMetrics();
+  const { totalInvestmentValue } = useInvestmentMetrics();
+  const emergencyFundRunwayMonths = useEmergencyFundRunwayMonths();
  const { showToast } = useToast();
 
  const [provider, setProvider] = useState<AIProvider>(aiSettings.provider || 'gemini');
@@ -128,8 +142,8 @@ export const AIHealthSummaryView: React.FC = () => {
        },
      });
      showToast('success', 'Health Assessment Generated', 'Your private financial analysis is ready.');
-   } catch (err: any) {
-     const msg = err.message || `Couldn't reach ${selectedProviderInfo.name}. Please check your API key in Settings.`;
+   } catch (err: unknown) {
+     const msg = (err instanceof Error && err.message) || `Couldn't reach ${selectedProviderInfo.name}. Please check your API key in Settings.`;
      setErrorMsg(msg);
      showToast('danger', 'AI Generation Failed', msg);
    } finally {
@@ -220,15 +234,15 @@ export const AIHealthSummaryView: React.FC = () => {
  <div className="mt-6 grid grid-cols-1 min-[360px]:grid-cols-2 sm:grid-cols-4 gap-3 pt-6 border-t border-line">
  <div className="rounded-2xl bg-sunken p-3.5 border border-line">
  <span className="text-xs text-ink-3">Monthly Inflow</span>
- <p className="text-lg font-bold font-numeric text-positive mt-0.5">
- +{formatINR(currentMonthIncome)}
+ <p className="mt-0.5">
+ <Money value={currentMonthIncome} tone="positive" sign="always" size="lg" className="font-bold" />
  </p>
  </div>
 
  <div className="rounded-2xl bg-sunken p-3.5 border border-line">
  <span className="text-xs text-ink-3">Monthly Outflow</span>
- <p className="text-lg font-bold font-numeric text-negative mt-0.5">
- -{formatINR(currentMonthExpense)}
+ <p className="mt-0.5">
+ <Money value={currentMonthExpense} tone="negative" sign="always" size="lg" className="font-bold" />
  </p>
  </div>
 
@@ -359,9 +373,9 @@ export const AIHealthSummaryView: React.FC = () => {
  <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 pt-2 border-t border-line">
  <div className="text-xs text-ink-3 flex flex-wrap gap-2 items-center">
  <span>Context:</span>
- <span className="font-semibold text-ink-1 font-numeric">Income: {formatINR(currentMonthIncome)}</span>
+ <span className="font-semibold text-ink-1">Income: <Money value={currentMonthIncome} size="xs" tone="neutral" sign="never" className="font-semibold text-ink-1" /></span>
  <span>•</span>
- <span className="font-semibold text-ink-1 font-numeric">Expenses: {formatINR(currentMonthExpense)}</span>
+ <span className="font-semibold text-ink-1">Expenses: <Money value={currentMonthExpense} size="xs" tone="neutral" sign="never" className="font-semibold text-ink-1" /></span>
  <span>•</span>
  <span className="font-semibold text-positive font-numeric">Savings: {safeSavingsRateDisplay}</span>
  </div>
@@ -453,6 +467,8 @@ export const AIHealthSummaryView: React.FC = () => {
  )}
 
  {/* Report History */}
+ <AICopilotChat />
+
  {aiReports.length > 1 && (
  <div className="bg-surface rounded-2xl p-6 shadow-sm border border-line">
  <h3 className="text-base font-bold text-ink-1 mb-4">

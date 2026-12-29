@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Sparkles, Star, CheckCircle2 } from 'lucide-react';
-import { useFinance } from '../../context/FinanceContext';
+import { useShallow } from 'zustand/react/shallow';
+import { useFinanceStore } from '../../store/useFinanceStore';
 import { Badge, BadgeTier } from '../../types/finance';
 import { IconRenderer } from '../common/IconRenderer';
 import { dualSideCannons } from '../../utils/confetti';
@@ -39,9 +40,18 @@ const TIER_CONFIG: Record<BadgeTier, { label: string; border: string; bg: string
  },
 };
 
-export const BadgePopup: React.FC = () => {
- const { subscribeFinanceEvent, setCurrentView } = useFinance();
- const [badgeQueue, setBadgeQueue] = useState<Badge[]>([]);
+export interface BadgePopupProps {
+  initialQueue?: Badge[];
+}
+
+export const BadgePopup: React.FC<BadgePopupProps> = ({ initialQueue = [] }) => {
+ const { subscribeFinanceEvent, setCurrentView } = useFinanceStore(
+ useShallow((s) => ({
+ subscribeFinanceEvent: s.subscribeFinanceEvent,
+ setCurrentView: s.setCurrentView,
+ }))
+ );
+ const [badgeQueue, setBadgeQueue] = useState<Badge[]>(() => initialQueue);
  const [isExiting, setIsExiting] = useState(false);
  const autoDismissTimerRef = useRef<NodeJS.Timeout | null>(null);
  const dismissTimeoutRef = useRef<NodeJS.Timeout | null>(null);

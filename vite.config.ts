@@ -16,14 +16,19 @@ export default defineConfig({
     allowedHosts: true,
   },
   optimizeDeps: {
-    include: ['recharts', 'framer-motion', 'lucide-react', 'idb'],
+    include: ['framer-motion', 'lucide-react', 'idb', 'zustand'],
   },
   build: {
     rollupOptions: {
       output: {
         manualChunks(id) {
-          if (id.includes('node_modules/recharts') || id.includes('node_modules/d3-')) {
-            return 'vendor-recharts';
+          if (
+            id.includes('node_modules/react/') ||
+            id.includes('node_modules/react-dom/') ||
+            id.includes('node_modules/scheduler/') ||
+            id.includes('node_modules/use-sync-external-store')
+          ) {
+            return 'vendor-react';
           }
           if (id.includes('node_modules/framer-motion')) {
             return 'vendor-motion';
@@ -89,34 +94,6 @@ export default defineConfig({
               cacheName: 'lazy-heavy-chunks',
               expiration: { maxEntries: 15, maxAgeSeconds: 60 * 60 * 24 * 365 },
               cacheableResponse: { statuses: [0, 200] },
-            },
-          },
-          {
-            urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'google-fonts-cache',
-              expiration: {
-                maxEntries: 10,
-                maxAgeSeconds: 60 * 60 * 24 * 365, // 1 year
-              },
-              cacheableResponse: {
-                statuses: [0, 200],
-              },
-            },
-          },
-          {
-            urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'gstatic-fonts-cache',
-              expiration: {
-                maxEntries: 20,
-                maxAgeSeconds: 60 * 60 * 24 * 365, // 1 year
-              },
-              cacheableResponse: {
-                statuses: [0, 200],
-              },
             },
           },
         ],

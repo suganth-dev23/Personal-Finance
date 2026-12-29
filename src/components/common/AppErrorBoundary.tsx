@@ -1,4 +1,4 @@
-import React, { Component, ErrorInfo, ReactNode } from 'react';
+import { Component, ErrorInfo, ReactNode } from 'react';
 import { AlertOctagon, RotateCw, Download, Trash2, ArrowLeft } from 'lucide-react';
 import { getTodayString } from '../../utils/date';
 
@@ -18,6 +18,12 @@ interface State {
   isExporting: boolean;
   isResetting: boolean;
   actionFeedback?: string;
+}
+
+interface RawExportData {
+  exportTimestamp: string;
+  dbVersion: number;
+  stores: Record<string, unknown[]>;
 }
 
 export class AppErrorBoundary extends Component<Props, State> {
@@ -61,13 +67,13 @@ export class AppErrorBoundary extends Component<Props, State> {
   handleExportRawData = async () => {
     this.setState({ isExporting: true });
     try {
-      const rawData = await new Promise<Record<string, any>>((resolve, reject) => {
+      const rawData = await new Promise<RawExportData>((resolve, reject) => {
         const req = indexedDB.open('dhanveda_db');
         req.onerror = () => reject(req.error || new Error('Failed to open database'));
         req.onsuccess = () => {
           const db = req.result;
           const storeNames = Array.from(db.objectStoreNames);
-          const data: Record<string, any> = {
+          const data: RawExportData = {
             exportTimestamp: new Date().toISOString(),
             dbVersion: db.version,
             stores: {},

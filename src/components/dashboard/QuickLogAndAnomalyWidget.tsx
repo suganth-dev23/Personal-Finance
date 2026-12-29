@@ -7,8 +7,9 @@ import {
   ArrowRight,
   Plus,
 } from 'lucide-react';
-import { motion } from 'framer-motion';
-import { useFinance } from '../../context/FinanceContext';
+import { m } from 'framer-motion';
+import { useShallow } from 'zustand/react/shallow';
+import { useFinanceStore } from '../../store/useFinanceStore';
 import { useToast } from '../../context/ToastContext';
 import { detectSpendingAnomalies, roundINR } from '../../utils/math';
 import { getTodayString } from '../../utils/date';
@@ -33,7 +34,15 @@ export const QuickLogAndAnomalyWidget: React.FC<QuickLogAndAnomalyWidgetProps> =
       addTransaction,
       deleteTransaction,
       setCurrentView,
-    } = useFinance();
+    } = useFinanceStore(
+      useShallow((s) => ({
+        transactions: s.transactions,
+        budgets: s.budgets,
+        addTransaction: s.addTransaction,
+        deleteTransaction: s.deleteTransaction,
+        setCurrentView: s.setCurrentView,
+      }))
+    );
     const { showToast } = useToast();
 
     const [customNote, setCustomNote] = useState('');
@@ -145,7 +154,7 @@ export const QuickLogAndAnomalyWidget: React.FC<QuickLogAndAnomalyWidgetProps> =
               {DEFAULT_UPI_PRESETS.map(preset => {
                 const Icon = preset.icon;
                 return (
-                  <motion.button
+                  <m.button
                     key={preset.id}
                     type="button"
                     whileHover={{ y: -2 }}
@@ -158,7 +167,7 @@ export const QuickLogAndAnomalyWidget: React.FC<QuickLogAndAnomalyWidgetProps> =
                       <span className="p-1.5 rounded-lg bg-surface text-primary border border-line/60">
                         <Icon className="w-3.5 h-3.5" />
                       </span>
-                      <span className="font-numeric tabular-nums text-xs font-extrabold text-ink-1">
+                      <span data-money="true" className="font-numeric tabular-nums text-xs font-extrabold text-ink-1">
                         ₹{preset.amount}
                       </span>
                     </div>
@@ -170,7 +179,7 @@ export const QuickLogAndAnomalyWidget: React.FC<QuickLogAndAnomalyWidgetProps> =
                         {preset.category}
                       </p>
                     </div>
-                  </motion.button>
+                  </m.button>
                 );
               })}
             </div>
@@ -283,7 +292,12 @@ export const QuickLogAndAnomalyWidget: React.FC<QuickLogAndAnomalyWidgetProps> =
                         </span>
                       </div>
                       <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-ink-3">
-                        <span className="truncate">{anomaly.description}</span>
+                        <span
+                          className="truncate"
+                          data-money={anomaly.description.includes('₹') ? 'true' : undefined}
+                        >
+                          {anomaly.description}
+                        </span>
                         {onSelectCategoryFilter && (
                           <span className="inline-flex items-center gap-0.5 text-primary font-semibold shrink-0">
                             <span>Inspect</span>

@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useMemo } from 'react';
+import React, { useState, useCallback, useMemo, Suspense, lazy } from 'react';
 import {
   Wallet,
   Plus,
@@ -7,10 +7,19 @@ import {
   Users,
   CalendarClock,
 } from 'lucide-react';
-import { useFinance } from '../../context/FinanceContext';
+import { useShallow } from 'zustand/react/shallow';
+import { useFinanceStore } from '../../store/useFinanceStore';
+import {
+  useTotalBalance,
+  useTotalNetWorth,
+  usePeerBalances,
+  useInvestmentMetrics,
+  useEmergencyFundRunwayMonths,
+  useMonthlyMetrics,
+  useCreditCardAlerts,
+} from '../../store/hooks';
+import { CreditCardAlertStrip } from '../accounts/CreditCardUtilizationBadge';
 import { Transaction } from '../../types/finance';
-import { CashFlowChart } from './CashFlowChart';
-import { CategoryExpenseChart } from './CategoryExpenseChart';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { BudgetHealthWidget } from './BudgetHealthWidget';
 import { RecentTransactions } from './RecentTransactions';
@@ -18,13 +27,21 @@ import { AIInsightsWidget } from './AIInsightsWidget';
 import { CashFlowRunwayCard, RecurringBillsCard } from './RecurringAndRunwayWidget';
 import { OwedSummaryWidget } from './OwedSummaryWidget';
 import { SetupChecklistCard } from './SetupChecklistCard';
-import { Button, Card, Money, Stat, AnimatedCurrency, SegmentedPill, SegmentedPillOption } from '../ui';
+import { Button, Card, Money, Stat, AnimatedCurrency, SegmentedPill, SegmentedPillOption, Skeleton } from '../ui';
 import { HealthGauge } from '../gamification/HealthGauge';
 import { HealthGaugeCompact } from '../gamification/HealthGaugeCompact';
 import { DashboardShell, DashboardSection } from './DashboardShell';
 import { QuickLogAndAnomalyWidget } from './QuickLogAndAnomalyWidget';
 import { CashflowCalendarHeatmap } from './CashflowCalendarHeatmap';
 import { LazyInView } from '../common/LazyInView';
+import { MiniSparkline, MiniProgressRing } from './MiniSparkline';
+
+const CashFlowChart = lazy(() =>
+  import('./CashFlowChart').then((m) => ({ default: m.CashFlowChart }))
+);
+const CategoryExpenseChart = lazy(() =>
+  import('./CategoryExpenseChart').then((m) => ({ default: m.CategoryExpenseChart }))
+);
 
 interface DashboardViewProps {
   onOpenAddTx: () => void;
@@ -66,21 +83,34 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const {
     isInitialized,
     transactions,
-    totalBalance,
-    totalNetWorth,
-    peerBalanceSummary,
+    emergencyFund,
+    setCurrentView,
+    resetToDemoData,
+  } = useFinanceStore(
+    useShallow((s) => ({
+      isInitialized: s.isInitialized,
+      transactions: s.transactions,
+      emergencyFund: s.emergencyFund,
+      setCurrentView: s.setCurrentView,
+      resetToDemoData: s.resetToDemoData,
+    }))
+  );
+  const totalBalance = useTotalBalance();
+  const totalNetWorth = useTotalNetWorth();
+  const { peerBalanceSummary } = usePeerBalances();
+  const {
     totalInvestmentValue,
     totalInvestmentGainLoss,
     totalInvestmentGainLossPct,
-    emergencyFund,
-    emergencyFundRunwayMonths,
+  } = useInvestmentMetrics();
+  const emergencyFundRunwayMonths = useEmergencyFundRunwayMonths();
+  const creditCardAlerts = useCreditCardAlerts();
+  const {
     currentMonthIncome,
     currentMonthExpense,
     currentMonthNet,
     currentMonthSavingsRate,
-    setCurrentView,
-    resetToDemoData,
-  } = useFinance();
+  } = useMonthlyMetrics();
 
   const safeGainLoss = Number.isFinite(totalInvestmentGainLoss) ? totalInvestmentGainLoss : 0;
   const safeGainLossPct = Number.isFinite(totalInvestmentGainLossPct)
@@ -94,8 +124,38 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     return emergencyFundRunwayMonths === Infinity ? '∞ mos' : '0.0 mos';
   }, [emergencyFundRunwayMonths]);
 
+  const byMonth = useFinanceStore((s) => s.byMonth);
+  const { incomeSpark, spendSpark, runwayPct } = useMemo(() => {
+    const keys = Array.from(byMonth.keys()).sort().slice(-6);
+    const inc: number[] = [];
+    const exp: number[] = [];
+    for (const k of keys) {
+      const list = byMonth.get(k) || [];
+      let mIn = 0;
+      let mOut = 0;
+      for (const tx of list) {
+        if (tx.kind === 'transfer') continue;
+        if (tx.type === 'credit') mIn += tx.amount;
+        else mOut += tx.amount;
+      }
+      inc.push(mIn);
+      exp.push(mOut);
+    }
+    const targetM = emergencyFund.targetMonths || 6;
+    const pct = targetM > 0 && Number.isFinite(emergencyFundRunwayMonths)
+      ? Math.min(100, (emergencyFundRunwayMonths / targetM) * 100)
+      : 0;
+    return { incomeSpark: inc, spendSpark: exp, runwayPct: pct };
+  }, [byMonth, emergencyFund.targetMonths, emergencyFundRunwayMonths]);
+
   return (
     <DashboardShell className="space-y-6">
+      {creditCardAlerts.length > 0 && (
+        <CreditCardAlertStrip
+          alerts={creditCardAlerts}
+          onManageAccounts={() => setCurrentView('accounts')}
+        />
+      )}
       {/* Welcome Banner when starting fresh (guarded by isInitialized to prevent layout shift during DB hydration) */}
       {isInitialized && transactions.length === 0 && (
         <DashboardSection>
@@ -238,7 +298,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               >
                 <Stat
                   label="Bank & Cash"
-                  icon={<span className="text-xs text-positive font-bold">Liquid</span>}
+                  icon={<MiniSparkline data={incomeSpark} color="var(--positive)" width={52} height={18} />}
                   value={<AnimatedCurrency value={totalBalance} className="text-2xl sm:text-3xl font-extrabold text-ink-1" />}
                   sub={
                     <>
@@ -258,7 +318,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               >
                 <Stat
                   label="Monthly spend"
-                  icon={<span className="text-xs text-ink-3 font-bold">↓</span>}
+                  icon={<MiniSparkline data={spendSpark} color="var(--ink-2)" width={52} height={18} />}
                   value={<AnimatedCurrency value={currentMonthExpense} className="text-2xl sm:text-3xl font-extrabold text-ink-1" />}
                   sub="Debits & UPI"
                 />
@@ -295,15 +355,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               >
                 <Stat
                   label="Liquid runway"
-                  icon={
-                    <span className="text-xs font-semibold text-ink-3 font-numeric tabular-nums">
-                      {emergencyFund.targetMonths}m goal
-                    </span>
-                  }
+                  icon={<MiniProgressRing percent={runwayPct} size={20} strokeWidth={2.75} color="var(--positive)" />}
                   value={<span className="font-numeric tabular-nums">{safeRunwayMonths}</span>}
                   sub={
                     <>
-                      <Money value={emergencyFund.currentSaved} size="xs" /> saved
+                      <Money value={emergencyFund.currentSaved} size="xs" /> saved · {emergencyFund.targetMonths}m goal
                     </>
                   }
                 />
@@ -334,11 +390,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               onSelectCategoryFilter={setSelectedCategory}
               onOpenFullAddModal={onOpenAddTx}
             />
-            <CashFlowChart
-              selectedCategory={selectedCategory}
-              onClearCategory={handleClearCategory}
-            />
-            <CategoryExpenseChart />
+            <LazyInView minHeight={280} rootMargin="120px">
+              <Suspense fallback={<Skeleton className="h-[280px] w-full rounded-2xl" />}>
+                <CashFlowChart
+                  selectedCategory={selectedCategory}
+                  onClearCategory={handleClearCategory}
+                />
+              </Suspense>
+            </LazyInView>
+            <LazyInView minHeight={280} rootMargin="120px">
+              <Suspense fallback={<Skeleton className="h-[280px] w-full rounded-2xl" />}>
+                <CategoryExpenseChart />
+              </Suspense>
+            </LazyInView>
             <HealthGaugeCompact />
             <BudgetHealthWidget
               selectedCategory={selectedCategory}
@@ -372,13 +436,21 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           {/* LEVEL 2: CASH FLOW VELOCITY & CATEGORY ALLOCATION */}
           <DashboardSection className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <div className="lg:col-span-7">
-              <CashFlowChart
-                selectedCategory={selectedCategory}
-                onClearCategory={handleClearCategory}
-              />
+              <LazyInView minHeight={340} rootMargin="100px">
+                <Suspense fallback={<Skeleton className="h-[340px] w-full rounded-2xl" />}>
+                  <CashFlowChart
+                    selectedCategory={selectedCategory}
+                    onClearCategory={handleClearCategory}
+                  />
+                </Suspense>
+              </LazyInView>
             </div>
             <div className="lg:col-span-5">
-              <CategoryExpenseChart />
+              <LazyInView minHeight={340} rootMargin="100px">
+                <Suspense fallback={<Skeleton className="h-[340px] w-full rounded-2xl" />}>
+                  <CategoryExpenseChart />
+                </Suspense>
+              </LazyInView>
             </div>
           </DashboardSection>
 

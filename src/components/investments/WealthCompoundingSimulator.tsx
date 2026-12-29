@@ -9,6 +9,7 @@ import {
   CartesianGrid,
   Tooltip,
   Legend,
+  MouseHandlerDataParam,
 } from 'recharts';
 import { Calculator, RotateCcw, Sparkles, TrendingUp, Crosshair } from 'lucide-react';
 
@@ -193,7 +194,7 @@ export const WealthCompoundingSimulator: React.FC<WealthCompoundingSimulatorProp
     );
 
     const handleChartMouseMove = useCallback(
-      (state: any) => {
+      (state: MouseHandlerDataParam) => {
         const idx =
           typeof state?.activeTooltipIndex === 'number'
             ? state.activeTooltipIndex
@@ -385,7 +386,7 @@ export const WealthCompoundingSimulator: React.FC<WealthCompoundingSimulatorProp
           <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
             <div className="flex items-center gap-2 flex-wrap">
               <span
-                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-numeric tabular-nums font-semibold text-[11px] ${
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg font-numeric tabular-nums font-semibold text-[11px] ${
                   hoveredYearPoint
                     ? 'bg-primary-tint text-primary border border-primary/25'
                     : 'bg-sunken text-ink-2 border border-line'

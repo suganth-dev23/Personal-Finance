@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Modal } from '../common/Modal';
+import { Sheet } from '../ui/Sheet';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { useToast } from '../../context/ToastContext';
-import { useFinance } from '../../context/FinanceContext';
+import { useShallow } from 'zustand/react/shallow';
+import { useFinanceStore } from '../../store/useFinanceStore';
 import { Transaction, SplitEntry, OwedDirection } from '../../types/finance';
 import { formatINR, roundCurrency } from '../../utils/currency';
 import { Money } from '../ui';
@@ -34,7 +35,16 @@ const EditSplitForm: React.FC<EditSplitFormProps> = ({
     updateSettlement,
     recordSettlement,
     deleteSettlement,
-  } = useFinance();
+  } = useFinanceStore(
+    useShallow((s) => ({
+      contacts: s.contacts,
+      updateTransaction: s.updateTransaction,
+      settlements: s.settlements,
+      updateSettlement: s.updateSettlement,
+      recordSettlement: s.recordSettlement,
+      deleteSettlement: s.deleteSettlement,
+    }))
+  );
 
   const [contactId, setContactId] = useState<string>(splitEntry.contactId || '');
   const [direction, setDirection] = useState<OwedDirection>(splitEntry.direction);
@@ -296,7 +306,7 @@ export const EditSplitModal: React.FC<EditSplitModalProps> = ({
   if (!transaction || !splitEntry) return null;
 
   return (
-    <Modal
+    <Sheet
       isOpen={isOpen}
       onClose={onClose}
       title="Edit Split / IOU"
@@ -310,6 +320,6 @@ export const EditSplitModal: React.FC<EditSplitModalProps> = ({
           splitEntry={splitEntry}
         />
       )}
-    </Modal>
+    </Sheet>
   );
 };

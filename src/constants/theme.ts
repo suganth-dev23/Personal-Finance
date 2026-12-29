@@ -6,7 +6,7 @@
 export const THEME_TOKENS = {
   canvas: {
     dark: '#0B0E14',  // Deep Basalt
-    light: '#F8F9FA', // Crisp Porcelain
+    light: '#F7F6F3', // Warm Alabaster
   },
   card: {
     dark: '#131822',  // Inkstone Surface
@@ -14,23 +14,23 @@ export const THEME_TOKENS = {
   },
   inset: {
     dark: '#171E2A',  // Secondary Shelf / Inset Well
-    light: '#F1F5F9', // Light Slate Well
+    light: '#F0EEEA', // Warm Sunken Well
   },
   border: {
     dark: '#202836',  // Quiet Mineral 1px Border
-    light: '#E2E8F0', // Quiet Slate Border
+    light: '#E4E1DA', // Quiet Warm Border
   },
   gold: {
     primary: '#F5B742', // Suvarna Gold (Dark mode brand anchor)
-    muted: '#C28834',   // Suvarna Gold (Light mode contrast)
+    muted: '#8F6410',   // Suvarna Gold (Light mode WCAG AA contrast)
   },
   emerald: {
-    inflow: '#10B981',  // Inflows, Positive Returns, Surplus
-    dark: '#059669',
+    inflow: '#3DD6A0',  // Inflows, Positive Returns, Surplus (Dark)
+    dark: '#0B7A55',    // Positive (Light WCAG AA contrast)
   },
   crimson: {
-    outflow: '#F43F5E', // Outflows, Expenses, Debts Owed, Burns
-    dark: '#E11D48',
+    outflow: '#FF7A8E', // Outflows, Debts Owed (Dark)
+    dark: '#C2253F',    // Negative (Light WCAG AA contrast)
   },
 } as const;
 

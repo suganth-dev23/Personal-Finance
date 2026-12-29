@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Modal } from '../common/Modal';
-import { useFinance } from '../../context/FinanceContext';
+import { Sheet } from '../ui/Sheet';
+import { useFinanceStore } from '../../store/useFinanceStore';
 import { DreamGoal } from '../../types/finance';
 import { getTodayString, sanitizeDateString } from '../../utils/date';
 import { formatINR, numberToWordsINR } from '../../utils/currency';
+import { Money } from '../ui/Money';
 import { useSubmitOnce } from '../../hooks/useSubmitOnce';
 import { MAX_AMOUNT, MIN_AMOUNT, MIN_DATE_STRING, getMaxDateString, isValidAmount, isValidDate, roundMoney } from '../../utils/validation';
 
@@ -18,7 +19,7 @@ export const DreamContributionModal: React.FC<DreamContributionModalProps> = ({
   onClose,
   dream,
 }) => {
-  const { addDreamContribution } = useFinance();
+  const addDreamContribution = useFinanceStore((s) => s.addDreamContribution);
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState(getTodayString());
   const [note, setNote] = useState('');
@@ -76,7 +77,7 @@ export const DreamContributionModal: React.FC<DreamContributionModalProps> = ({
   const isOverAchieving = parsedAmount > remaining && remaining > 0;
 
   return (
-    <Modal
+    <Sheet
       isOpen={isOpen}
       onClose={onClose}
       title={`Add Savings to "${dream.name}"`}
@@ -91,7 +92,7 @@ export const DreamContributionModal: React.FC<DreamContributionModalProps> = ({
 
         {isOverAchieving && (
           <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1.5">
-            <span>🎉 This savings amount will complete and exceed your goal target by {formatINR(parsedAmount - remaining)}!</span>
+            <span>🎉 This savings amount will complete and exceed your goal target by <Money value={parsedAmount - remaining} size="xs" tone="positive" sign="never" className="font-bold" />!</span>
           </div>
         )}
 
@@ -174,6 +175,6 @@ export const DreamContributionModal: React.FC<DreamContributionModalProps> = ({
           </button>
         </div>
       </form>
-    </Modal>
+    </Sheet>
   );
 };

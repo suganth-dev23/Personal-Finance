@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Modal } from '../common/Modal';
-import { useFinance } from '../../context/FinanceContext';
+import { Sheet } from '../ui/Sheet';
+import { useShallow } from 'zustand/react/shallow';
+import { useFinanceStore } from '../../store/useFinanceStore';
 import { DreamGoal } from '../../types/finance';
 import { numberToWordsINR } from '../../utils/currency';
 import { IconRenderer } from '../common/IconRenderer';
@@ -24,7 +25,12 @@ const DreamForm: React.FC<DreamFormProps> = ({
   initialDream,
   onClose,
 }) => {
-  const { addDream, updateDream } = useFinance();
+  const { addDream, updateDream } = useFinanceStore(
+    useShallow((s) => ({
+      addDream: s.addDream,
+      updateDream: s.updateDream,
+    }))
+  );
 
   const [name, setName] = useState(initialDream?.name || '');
   const [targetAmount, setTargetAmount] = useState(initialDream ? initialDream.targetAmount.toString() : '');
@@ -192,7 +198,7 @@ const DreamForm: React.FC<DreamFormProps> = ({
             </label>
             <select
               value={priority}
-              onChange={e => setPriority(e.target.value as any)}
+              onChange={e => setPriority(e.target.value as DreamGoal['priority'])}
               className="w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-ink-1 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none"
             >
               <option value="low">Low Priority</option>
@@ -276,7 +282,7 @@ export const DreamModal: React.FC<DreamModalProps> = ({
   initialDream,
 }) => {
   return (
-    <Modal
+    <Sheet
       isOpen={isOpen}
       onClose={onClose}
       title={initialDream ? 'Edit Dream / Goal' : 'Create New Dream Goal'}
@@ -290,6 +296,6 @@ export const DreamModal: React.FC<DreamModalProps> = ({
           onClose={onClose}
         />
       )}
-    </Modal>
+    </Sheet>
   );
 };

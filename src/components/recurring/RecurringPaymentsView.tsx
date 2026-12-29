@@ -13,13 +13,15 @@ import {
  CreditCard,
  History,
 } from 'lucide-react';
-import { useFinance } from '../../context/FinanceContext';
+import { useShallow } from 'zustand/react/shallow';
+import { useFinanceStore } from '../../store/useFinanceStore';
+import { useRecurringMetrics } from '../../store/hooks';
 import { RecurringPayment } from '../../types/finance';
 import { Money } from '../ui';
 import { formatDate, getCurrentMonthYear } from '../../utils/date';
 import { calculateMonthlyEquivalent, getPaymentSchedule } from '../../utils/recurringDates';
 import { IconRenderer } from '../common/IconRenderer';
-import { EmptyState } from '../common/EmptyState';
+import { EmptyState } from '../ui/EmptyState';
 import { RecurringPaymentModal } from './RecurringPaymentModal';
 import { MarkPaidModal } from './MarkPaidModal';
 import { ConfirmDialog } from '../common/ConfirmDialog';
@@ -34,16 +36,29 @@ export const RecurringPaymentsView: React.FC = () => {
  const {
  recurringPayments,
  recurringPaymentLogs,
- upcomingRecurringPayments,
- overdueRecurringPayments,
- totalMonthlyRecurringCommitment,
  categories,
  addRecurringPayment,
  updateRecurringPayment,
  deleteRecurringPayment,
  pauseRecurringPayment,
  markRecurringPaymentPaid,
- } = useFinance();
+ } = useFinanceStore(
+ useShallow((s) => ({
+ recurringPayments: s.recurringPayments,
+ recurringPaymentLogs: s.recurringPaymentLogs,
+ categories: s.categories,
+ addRecurringPayment: s.addRecurringPayment,
+ updateRecurringPayment: s.updateRecurringPayment,
+ deleteRecurringPayment: s.deleteRecurringPayment,
+ pauseRecurringPayment: s.pauseRecurringPayment,
+ markRecurringPaymentPaid: s.markRecurringPaymentPaid,
+ }))
+ );
+ const {
+ upcomingRecurringPayments,
+ overdueRecurringPayments,
+ totalMonthlyRecurringCommitment,
+ } = useRecurringMetrics();
 
  // State for modals
  const [isFormModalOpen, setIsFormModalOpen] = useState<boolean>(false);
@@ -244,7 +259,7 @@ export const RecurringPaymentsView: React.FC = () => {
  {item.name}
  </h4>
  <div className="flex items-center gap-2 mt-0.5">
- <span className="inline-flex items-center rounded-md bg-rose-100 dark:bg-rose-900/40 px-1.5 py-0.5 text-xs font-semibold text-rose-700 dark:text-rose-300 font-numeric">
+ <span className="inline-flex items-center rounded-lg bg-rose-100 dark:bg-rose-900/40 px-1.5 py-0.5 text-xs font-semibold text-rose-700 dark:text-rose-300 font-numeric">
  {item.daysOverdue === 0 ? 'Due Today' : `${item.daysOverdue}d overdue`}
  </span>
  <span className="text-xs text-ink-3">
@@ -504,7 +519,7 @@ export const RecurringPaymentsView: React.FC = () => {
  {payment.name}
  </h4>
  {!payment.isActive && (
- <span className="rounded-md bg-sunken px-1.5 py-0.5 text-xs font-bold text-ink-2">
+ <span className="rounded-lg bg-sunken px-1.5 py-0.5 text-xs font-bold text-ink-2">
  Paused
  </span>
  )}

@@ -1,8 +1,9 @@
 import React, { useState, useMemo } from 'react';
-import { Modal } from '../common/Modal';
+import { Sheet } from '../ui/Sheet';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { useToast } from '../../context/ToastContext';
-import { useFinance } from '../../context/FinanceContext';
+import { useShallow } from 'zustand/react/shallow';
+import { useFinanceStore } from '../../store/useFinanceStore';
 import { Contact, Transaction, SplitEntry } from '../../types/finance';
 import { Money } from '../ui';
 import { formatDate, getTodayString, sanitizeDateString } from '../../utils/date';
@@ -46,7 +47,13 @@ const SettleSplitForm: React.FC<SettleSplitFormProps> = ({
     transactions,
     settlements,
     settleSplitEntry,
-  } = useFinance();
+  } = useFinanceStore(
+    useShallow((s) => ({
+      transactions: s.transactions,
+      settlements: s.settlements,
+      settleSplitEntry: s.settleSplitEntry,
+    }))
+  );
 
   // Existing settlement for this split entry if any
   const existingSettlement = useMemo(() => {
@@ -306,7 +313,7 @@ const SettleSplitForm: React.FC<SettleSplitFormProps> = ({
             </span>
 
             {selectedTxId && (
-              <span className="px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-xs font-bold flex items-center gap-1">
+              <span className="px-2 py-0.5 rounded-lg bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-xs font-bold flex items-center gap-1">
                 <Check className="w-3 h-3" />
                 <span>Connected</span>
               </span>
@@ -515,7 +522,7 @@ export const SettleSplitModal: React.FC<SettleSplitModalProps> = ({
   splitEntry,
 }) => {
   return (
-    <Modal
+    <Sheet
       isOpen={isOpen}
       onClose={onClose}
       title={`Connect Repayment: ${transaction.description}`}
@@ -530,6 +537,6 @@ export const SettleSplitModal: React.FC<SettleSplitModalProps> = ({
           splitEntry={splitEntry}
         />
       )}
-    </Modal>
+    </Sheet>
   );
 };

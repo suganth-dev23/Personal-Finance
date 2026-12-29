@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { PREF_KEYS, getPrefRaw } from '../utils/preferencesStorage';
 
 /**
  * Returns true if the user prefers reduced motion, either via OS setting
@@ -14,13 +15,9 @@ export function getPrefersReducedMotion(): boolean {
   if (motionAttr === 'on' || motionAttr === 'standard') return false;
 
   // 2. Check local storage override if present
-  try {
-    const stored = localStorage.getItem('dhanveda_motion');
-    if (stored === 'off') return true;
-    if (stored === 'on') return false;
-  } catch {
-    // Ignore localStorage access failures in restricted iframes
-  }
+  const stored = getPrefRaw(PREF_KEYS.MOTION);
+  if (stored === 'off') return true;
+  if (stored === 'on') return false;
 
   // 3. Fall back to system media query
   return window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false;

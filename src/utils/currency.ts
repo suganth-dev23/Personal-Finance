@@ -14,6 +14,21 @@ export function roundCurrency(val: number): number {
   return sign * (Math.round((Math.abs(val) + Number.EPSILON) * 100) / 100);
 }
 
+const inrFormatterCache = new Map<string, Intl.NumberFormat>();
+
+function getINRFormatter(minFraction: number, maxFraction: number): Intl.NumberFormat {
+  const key = `${minFraction}:${maxFraction}`;
+  let formatter = inrFormatterCache.get(key);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat('en-IN', {
+      maximumFractionDigits: maxFraction,
+      minimumFractionDigits: minFraction,
+    });
+    inrFormatterCache.set(key, formatter);
+  }
+  return formatter;
+}
+
 export function formatINR(
   amount: number | string | undefined | null,
   options?: {
@@ -48,10 +63,7 @@ export function formatINR(
   const sign = isNegative ? '-' : '';
 
   try {
-    const formatted = new Intl.NumberFormat('en-IN', {
-      maximumFractionDigits: maxFraction,
-      minimumFractionDigits: minFraction,
-    }).format(absNum);
+    const formatted = getINRFormatter(minFraction, maxFraction).format(absNum);
 
     return `${sign}${symbol}${formatted}`;
   } catch {

@@ -1,4 +1,4 @@
-import { FinanceEvent } from '../context/FinanceContext';
+import type { FinanceEvent } from '../store/types';
 import { formatINR } from '../utils/currency';
 import { burstConfetti, goldShower, subtleSparkle } from '../utils/confetti';
 

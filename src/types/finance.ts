@@ -1,5 +1,20 @@
 export type TransactionType = 'credit' | 'debit';
 
+export type AccountType = 'savings' | 'current' | 'credit_card' | 'cash' | 'wallet';
+
+export interface Account {
+  id: string;
+  name: string;
+  type: AccountType;
+  balance: number;
+  creditLimit?: number;
+  billingDay?: number;
+  dueDay?: number;
+  institution?: string;
+  updatedAt: string;
+  deletedAt?: string;
+}
+
 export type PaymentMethod = 
   | 'UPI'
   | 'Credit Card'
@@ -23,6 +38,7 @@ export interface Contact {
   name: string;
   phone?: string;
   email?: string;
+  upiId?: string;
   createdAt: string;
   updatedAt?: string;
   notes?: string;
@@ -76,6 +92,8 @@ export interface Transaction {
   amount: number;
   type: TransactionType;
   kind?: 'transfer';
+  accountId?: string;
+  toAccountId?: string;
   category: string;
   paymentMethod: PaymentMethod;
   description: string;
@@ -186,6 +204,8 @@ export interface Investment {
   sipAmount?: number; // Monthly SIP if applicable
   sipDay?: number; // 1 to 28
   platform?: string; // e.g. Zerodha, Groww, INDmoney, Kuvera, SBI
+  amfiSchemeCode?: string; // e.g. 122639 for AMFI NAV auto-refresh via api.mfapi.in
+  units?: number; // Number of units held for NAV * units valuation
   notes?: string;
   startDate?: string; // YYYY-MM-DD holding inception date
   createdAt?: string; // ISO creation timestamp
@@ -224,6 +244,7 @@ export interface AISettings {
   provider: AIProvider;
   apiKey: string;
   model: string;
+  redactPII?: boolean;
   customPromptPrefix?: string;
   updatedAt?: string;
 }
@@ -252,7 +273,7 @@ export interface StagedTransaction extends Omit<Transaction, 'id' | 'createdAt'>
   isDuplicate?: boolean;
   duplicateReason?: string;
   selected: boolean;
-  originalRawRow?: any;
+  originalRawRow?: Record<string, unknown> | string;
 }
 
 // --- Sync & Tombstone Data Structures ---
@@ -267,7 +288,8 @@ export type SyncableStoreName =
   | 'settlements'
   | 'aiReports'
   | 'recurringPayments'
-  | 'recurringPaymentLogs';
+  | 'recurringPaymentLogs'
+  | 'accounts';
 
 export interface TombstoneRecord {
   id: string;
@@ -315,6 +337,8 @@ export interface SyncPayload {
     settlements: SettlementRecord[];
     recurringPayments?: RecurringPayment[];
     recurringPaymentLogs?: RecurringPaymentLog[];
+    accounts?: Account[];
+    gamification?: GamificationState & { id: string };
   };
   tombstones: TombstoneRecord[];
 }

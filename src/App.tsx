@@ -1,24 +1,42 @@
 import React, { useState, useEffect, useCallback, Suspense, lazy } from 'react';
-import { MotionConfig } from 'framer-motion';
-import { FinanceProvider, useFinance } from './context/FinanceContext';
+import { LazyMotion, MotionConfig, domAnimation } from 'framer-motion';
+import { useShallow } from 'zustand/react/shallow';
+import { useFinanceStore, initFinanceStore } from './store/useFinanceStore';
+import { useLitePerf } from './hooks/useLitePerf';
+import { useReducedMotion } from './hooks/useReducedMotion';
 import { GamificationProvider } from './context/GamificationContext';
 import { ToastProvider } from './components/common/ToastProvider';
 import { Sidebar } from './components/layout/Sidebar';
 import { Navbar } from './components/layout/Navbar';
 import { VIEW_TITLES } from './constants/viewTitles';
 import { MobileNav } from './components/layout/MobileNav';
-import { MobileMoreDrawer } from './components/layout/MobileMoreDrawer';
-import { TransactionModal } from './components/transactions/TransactionModal';
 import { ViewSkeleton } from './components/common/ViewSkeleton';
 import { ViewTransition } from './components/common/ViewTransition';
 import { AppErrorBoundary } from './components/common/AppErrorBoundary';
+import { PinLockVeil } from './components/common/PinLockVeil';
+import { PREF_KEYS, getPrefRaw } from './utils/preferencesStorage';
 import { exportRawIndexedDBData } from './utils/recordValidation';
 import { AlertTriangle, Download, RefreshCw, X } from 'lucide-react';
-import type { Transaction } from './types/finance';
+import type { Badge, Transaction } from './types/finance';
 
 import { DashboardView } from './components/dashboard/DashboardView';
+const MobileMoreDrawer = lazy(() =>
+  import('./components/layout/MobileMoreDrawer').then(m => ({ default: m.MobileMoreDrawer }))
+);
+const TransactionModal = lazy(() =>
+  import('./components/transactions/TransactionModal').then(m => ({ default: m.TransactionModal }))
+);
+const CommandPaletteModal = lazy(() =>
+  import('./components/common/CommandPaletteModal').then(m => ({ default: m.CommandPaletteModal }))
+);
+const BadgePopup = lazy(() =>
+  import('./components/gamification/BadgePopup').then(m => ({ default: m.BadgePopup }))
+);
 const TransactionListView = lazy(() =>
   import('./components/transactions/TransactionListView').then(m => ({ default: m.TransactionListView }))
+);
+const AccountsView = lazy(() =>
+  import('./components/accounts/AccountsView').then(m => ({ default: m.AccountsView }))
 );
 const PeopleView = lazy(() =>
   import('./components/people/PeopleView').then(m => ({ default: m.PeopleView }))
@@ -38,6 +56,9 @@ const EmergencyFundView = lazy(() =>
 const InvestmentsView = lazy(() =>
   import('./components/investments/InvestmentsView').then(m => ({ default: m.InvestmentsView }))
 );
+const TaxSummaryView = lazy(() =>
+  import('./components/tax/TaxSummaryView').then(m => ({ default: m.TaxSummaryView }))
+);
 const DreamsView = lazy(() =>
   import('./components/dreams/DreamsView').then(m => ({ default: m.DreamsView }))
 );
@@ -53,8 +74,28 @@ const SettingsView = lazy(() =>
 const BadgeShowcase = lazy(() =>
   import('./components/gamification/BadgeShowcase').then(m => ({ default: m.BadgeShowcase }))
 );
-import { BadgePopup } from './components/gamification/BadgePopup';
-import { CommandPaletteModal } from './components/common/CommandPaletteModal';
+
+const LazyBadgePopupHost: React.FC = () => {
+  const subscribeFinanceEvent = useFinanceStore((s) => s.subscribeFinanceEvent);
+  const [initialBadges, setInitialBadges] = useState<Badge[]>([]);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    return subscribeFinanceEvent((event) => {
+      if (event.type === 'badge_earned' && event.badge) {
+        setInitialBadges((prev) => [...prev, event.badge as Badge]);
+        setMounted(true);
+      }
+    });
+  }, [subscribeFinanceEvent]);
+
+  if (!mounted) return null;
+  return (
+    <Suspense fallback={null}>
+      <BadgePopup initialQueue={initialBadges} />
+    </Suspense>
+  );
+};
 
 const MainContent: React.FC = () => {
   const {
@@ -68,11 +109,27 @@ const MainContent: React.FC = () => {
     crossTabStale,
     dismissCrossTabStale,
     reloadFromDB,
-  } = useFinance();
+  } = useFinanceStore(
+    useShallow((s) => ({
+      currentView: s.currentView,
+      unreadableRecordCount: s.unreadableRecordCount,
+      isUnreadableBannerDismissed: s.isUnreadableBannerDismissed,
+      dismissUnreadableBanner: s.dismissUnreadableBanner,
+      saveError: s.saveError,
+      retrySave: s.retrySave,
+      clearSaveError: s.clearSaveError,
+      crossTabStale: s.crossTabStale,
+      dismissCrossTabStale: s.dismissCrossTabStale,
+      reloadFromDB: s.reloadFromDB,
+    }))
+  );
   const [isAddTxOpen, setIsAddTxOpen] = useState(false);
+  const [txModalMounted, setTxModalMounted] = useState(false);
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
   const [isMoreDrawerOpen, setIsMoreDrawerOpen] = useState(false);
+  const [moreDrawerMounted, setMoreDrawerMounted] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+  const [paletteMounted, setPaletteMounted] = useState(false);
 
   useEffect(() => {
     const title = VIEW_TITLES[currentView]?.title || 'DhanVeda';
@@ -83,6 +140,7 @@ const MainContent: React.FC = () => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
+        setPaletteMounted(true);
         setIsCommandPaletteOpen(prev => !prev);
       }
     };
@@ -92,11 +150,13 @@ const MainContent: React.FC = () => {
 
   const handleOpenAddTx = () => {
     setEditingTx(null);
+    setTxModalMounted(true);
     setIsAddTxOpen(true);
   };
 
   const handleEditTx = (tx: Transaction) => {
     setEditingTx(tx);
+    setTxModalMounted(true);
     setIsAddTxOpen(true);
   };
 
@@ -114,7 +174,10 @@ const MainContent: React.FC = () => {
         {/* Top Navbar */}
         <Navbar
           onOpenAddTx={handleOpenAddTx}
-          onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
+          onOpenCommandPalette={() => {
+            setPaletteMounted(true);
+            setIsCommandPaletteOpen(true);
+          }}
         />
 
         {/* Dynamic Lazy-Loaded View Router */}
@@ -255,6 +318,7 @@ const MainContent: React.FC = () => {
                     onEditTransaction={handleEditTx}
                   />
                 )}
+                {currentView === 'accounts' && <AccountsView />}
                 {currentView === 'transactions' && (
                   <TransactionListView
                     onOpenAddModal={handleOpenAddTx}
@@ -267,6 +331,7 @@ const MainContent: React.FC = () => {
                 {currentView === 'categories' && <CategoriesView />}
                 {currentView === 'emergency' && <EmergencyFundView />}
                 {currentView === 'investments' && <InvestmentsView />}
+                {currentView === 'tax' && <TaxSummaryView />}
                 {currentView === 'dreams' && <DreamsView />}
                 {currentView === 'ai' && <AIHealthSummaryView />}
                 {currentView === 'import' && <StatementImportView />}
@@ -280,46 +345,92 @@ const MainContent: React.FC = () => {
 
       {/* Mobile Bottom Navigation */}
       <MobileNav
-        onOpenMore={() => setIsMoreDrawerOpen(true)}
+        onOpenMore={() => {
+          setMoreDrawerMounted(true);
+          setIsMoreDrawerOpen(true);
+        }}
         onOpenAddTx={handleOpenAddTx}
       />
 
-      {/* Mobile More Drawer */}
-      <MobileMoreDrawer
-        isOpen={isMoreDrawerOpen}
-        onClose={() => setIsMoreDrawerOpen(false)}
-      />
+      {/* Mobile More Drawer (Lazy-loaded on first open) */}
+      {moreDrawerMounted && (
+        <Suspense fallback={null}>
+          <MobileMoreDrawer
+            isOpen={isMoreDrawerOpen}
+            onClose={() => setIsMoreDrawerOpen(false)}
+          />
+        </Suspense>
+      )}
 
-      {/* Global Add/Edit Transaction Modal */}
-      <TransactionModal
-        isOpen={isAddTxOpen}
-        onClose={handleCloseAddTx}
-        initialTransaction={editingTx}
-      />
+      {/* Global Add/Edit Transaction Modal (Lazy-loaded on first open) */}
+      {txModalMounted && (
+        <Suspense fallback={null}>
+          <TransactionModal
+            isOpen={isAddTxOpen}
+            onClose={handleCloseAddTx}
+            initialTransaction={editingTx}
+          />
+        </Suspense>
+      )}
 
-      {/* Global Cmd+K Command Palette */}
-      <CommandPaletteModal
-        isOpen={isCommandPaletteOpen}
-        onClose={() => setIsCommandPaletteOpen(false)}
-        onOpenAddTx={handleOpenAddTx}
-        onEditTransaction={handleEditTx}
-      />
+      {/* Global Cmd+K Command Palette (Lazy-loaded on first open) */}
+      {paletteMounted && (
+        <Suspense fallback={null}>
+          <CommandPaletteModal
+            isOpen={isCommandPaletteOpen}
+            onClose={() => setIsCommandPaletteOpen(false)}
+            onOpenAddTx={handleOpenAddTx}
+            onEditTransaction={handleEditTx}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };
 
 export default function App() {
+  const calmMode = useFinanceStore((s) => s.calmMode);
+  const autoHideOnBlur = useFinanceStore((s) => s.autoHideOnBlur);
+  const setPrivacyMode = useFinanceStore((s) => s.setPrivacyMode);
+  const isLitePerf = useLitePerf();
+  const prefersReduced = useReducedMotion();
+  const disableMotion = prefersReduced || isLitePerf || calmMode;
+  const [isPinLocked, setIsPinLocked] = useState<boolean>(() =>
+    Boolean(getPrefRaw(PREF_KEYS.PIN_LOCK_HASH) && getPrefRaw(PREF_KEYS.PIN_LOCK_SALT))
+  );
+
+  useEffect(() => {
+    return initFinanceStore();
+  }, []);
+
+  useEffect(() => {
+    if (!autoHideOnBlur) return;
+    const hideBalances = () => {
+      setPrivacyMode(true);
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') hideBalances();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('blur', hideBalances);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('blur', hideBalances);
+    };
+  }, [autoHideOnBlur, setPrivacyMode]);
+
   return (
-    <MotionConfig reducedMotion="user">
-      <FinanceProvider>
+    <LazyMotion features={domAnimation} strict>
+      <MotionConfig reducedMotion={disableMotion ? 'always' : 'user'}>
         <GamificationProvider>
           <ToastProvider>
+            {isPinLocked && <PinLockVeil onUnlock={() => setIsPinLocked(false)} />}
             <MainContent />
-            <BadgePopup />
+            <LazyBadgePopupHost />
           </ToastProvider>
         </GamificationProvider>
-      </FinanceProvider>
-    </MotionConfig>
+      </MotionConfig>
+    </LazyMotion>
   );
 }
 

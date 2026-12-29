@@ -3,15 +3,18 @@ import {
   ComposedChart,
   Bar,
   Area,
+  Line,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
   ReferenceLine,
   ResponsiveContainer,
+  MouseHandlerDataParam,
 } from 'recharts';
 import { CashflowPoint, ChartViewMode } from '../../types/finance';
 import { formatCompactINR } from '../../utils/currency';
+import type { RunwayProjectionResult } from '../../utils/runwayProjection';
 import { CustomChartTooltip } from './CustomChartTooltip';
 
 export interface VisibleCashflowSeries {
@@ -27,6 +30,7 @@ export interface CashflowTrajectoryChartProps {
   heightClassName?: string;
   visibleSeries?: VisibleCashflowSeries;
   onHoverPoint?: (point: CashflowPoint | null) => void;
+  projection?: RunwayProjectionResult | null;
 }
 
 // Stable static object references prevent stroke-dasharray resets and unnecessary Recharts diffs
@@ -137,12 +141,13 @@ export const CashflowTrajectoryChart: React.FC<CashflowTrajectoryChartProps> = R
     heightClassName = 'h-[280px] sm:h-[320px]',
     visibleSeries = DEFAULT_VISIBLE_SERIES,
     onHoverPoint,
+    projection = null,
   }) => {
     const lastHoveredIndexRef = useRef<number | null>(null);
 
     const chartData = useMemo(() => {
       if (!Array.isArray(data)) return [];
-      return data.map(pt => ({
+      const base: Array<CashflowPoint & { projectedRunway?: number }> = data.map(pt => ({
         ...pt,
         inflow: Number.isFinite(pt.inflow) ? pt.inflow : 0,
         outflow: Number.isFinite(pt.outflow) ? pt.outflow : 0,
@@ -152,10 +157,42 @@ export const CashflowTrajectoryChart: React.FC<CashflowTrajectoryChartProps> = R
             ? pt.categoryOutflow
             : 0,
       }));
-    }, [data]);
+
+      if (projection && projection.points.length > 0 && base.length > 0) {
+        const lastBase = base[base.length - 1];
+        lastBase.projectedRunway = projection.startingBalance;
+        // Sample 3 milestones (30d, or 30d/60d/90d) onto the trajectory timeline
+        const step = projection.points.length > 30 ? 30 : Math.max(10, Math.floor(projection.points.length / 3));
+        for (let i = step - 1; i < projection.points.length; i += step) {
+          const p = projection.points[i];
+          base.push({
+            id: `proj-${p.date}`,
+            label: `${p.label} (Est)`,
+            inflow: 0,
+            outflow: 0,
+            netCashflow: 0,
+            cumulative: p.projectedBalance,
+            projectedRunway: p.projectedBalance,
+          });
+        }
+        const finalPt = projection.points[projection.points.length - 1];
+        if (base[base.length - 1].id !== `proj-${finalPt.date}`) {
+          base.push({
+            id: `proj-${finalPt.date}`,
+            label: `${finalPt.label} (Est)`,
+            inflow: 0,
+            outflow: 0,
+            netCashflow: 0,
+            cumulative: finalPt.projectedBalance,
+            projectedRunway: finalPt.projectedBalance,
+          });
+        }
+      }
+      return base;
+    }, [data, projection]);
 
     const handleMouseMove = useCallback(
-      (state: any) => {
+      (state: MouseHandlerDataParam) => {
         if (!onHoverPoint) return;
         const idx =
           typeof state?.activeTooltipIndex === 'number'
@@ -381,6 +418,30 @@ export const CashflowTrajectoryChart: React.FC<CashflowTrajectoryChartProps> = R
                 fillOpacity={1}
                 dot={NET_LINE_DOT}
                 activeDot={NET_LINE_ACTIVE_DOT}
+                isAnimationActive={false}
+              />
+            )}
+
+            {/* Predictive 30/90-day Liquid Balance Runway (dashed line) */}
+            {projection && (
+              <ReferenceLine
+                y={projection.safetyBuffer}
+                stroke="#F59E0B"
+                strokeDasharray="4 4"
+                strokeOpacity={0.65}
+              />
+            )}
+            {projection && (
+              <Line
+                key="line-projected-runway"
+                type="monotone"
+                dataKey="projectedRunway"
+                name={`${projection.horizonDays}d Projected Balance`}
+                stroke={projection.breachDate ? '#F43F5E' : '#10B981'}
+                strokeWidth={2.25}
+                strokeDasharray="6 4"
+                dot={{ r: 3, fill: projection.breachDate ? '#F43F5E' : '#10B981' }}
+                connectNulls
                 isAnimationActive={false}
               />
             )}

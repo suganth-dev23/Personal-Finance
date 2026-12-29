@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Modal } from '../common/Modal';
-import { useFinance } from '../../context/FinanceContext';
+import { Sheet } from '../ui/Sheet';
+import { useShallow } from 'zustand/react/shallow';
+import { useFinanceStore } from '../../store/useFinanceStore';
 import { getTodayString, sanitizeDateString } from '../../utils/date';
 import { numberToWordsINR } from '../../utils/currency';
 import { Money } from '../ui';
@@ -16,7 +17,12 @@ export const EmergencyContributionModal: React.FC<EmergencyContributionModalProp
   isOpen,
   onClose,
 }) => {
-  const { emergencyFund, addEmergencyContribution } = useFinance();
+  const { emergencyFund, addEmergencyContribution } = useFinanceStore(
+    useShallow((s) => ({
+      emergencyFund: s.emergencyFund,
+      addEmergencyContribution: s.addEmergencyContribution,
+    }))
+  );
   const [amount, setAmount] = useState('');
   const [type, setType] = useState<'deposit' | 'withdrawal'>('deposit');
   const [date, setDate] = useState(getTodayString());
@@ -79,7 +85,7 @@ export const EmergencyContributionModal: React.FC<EmergencyContributionModalProp
   const parsedAmount = parseFloat(amount) || 0;
 
   return (
-    <Modal
+    <Sheet
       isOpen={isOpen}
       onClose={onClose}
       title={type === 'deposit' ? 'Add to Emergency Fund' : 'Log Emergency Fund Withdrawal'}
@@ -222,6 +228,6 @@ export const EmergencyContributionModal: React.FC<EmergencyContributionModalProp
           </button>
         </div>
       </form>
-    </Modal>
+    </Sheet>
   );
 };

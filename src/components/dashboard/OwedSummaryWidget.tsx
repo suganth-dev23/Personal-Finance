@@ -1,18 +1,20 @@
 import React, { useMemo } from 'react';
 import { Users, ArrowDownLeft, ArrowUpRight, ChevronRight, CheckCircle2 } from 'lucide-react';
-import { useFinance } from '../../context/FinanceContext';
+import { useShallow } from 'zustand/react/shallow';
+import { useFinanceStore } from '../../store/useFinanceStore';
+import { usePeerBalances } from '../../store/hooks';
 import { formatDate } from '../../utils/date';
 import { Money } from '../ui/Money';
 
 export const OwedSummaryWidget: React.FC = () => {
-  const {
-    contacts,
-    settlements,
-    contactBalances,
-    totalOwedToMe,
-    totalIOwe,
-    setCurrentView,
-  } = useFinance();
+  const { contacts, settlements, setCurrentView } = useFinanceStore(
+    useShallow((s) => ({
+      contacts: s.contacts,
+      settlements: s.settlements,
+      setCurrentView: s.setCurrentView,
+    }))
+  );
+  const { contactBalances, totalOwedToMe, totalIOwe } = usePeerBalances();
 
   const balanceMap = useMemo(() => {
     return new Map((contactBalances || []).map(b => [b.contactId, Number.isFinite(b.netAmount) ? b.netAmount : 0]));

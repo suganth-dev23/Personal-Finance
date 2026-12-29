@@ -11,7 +11,8 @@ import {
  FileCheck,
  SlidersHorizontal,
 } from 'lucide-react';
-import { useFinance } from '../../context/FinanceContext';
+import { useShallow } from 'zustand/react/shallow';
+import { useFinanceStore } from '../../store/useFinanceStore';
 import { useToast } from '../../context/ToastContext';
 import { StagedTransaction } from '../../types/finance';
 import { parseCSVStatement } from '../../utils/csvParser';
@@ -25,11 +26,18 @@ import { AutoRuleManagerModal } from './AutoRuleManagerModal';
 
 export const StatementImportView: React.FC = () => {
  const {
- transactions,
- categories,
- addMultipleTransactions,
- setCurrentView,
- } = useFinance();
+   transactions,
+   categories,
+   addMultipleTransactions,
+   setCurrentView,
+ } = useFinanceStore(
+   useShallow((s) => ({
+     transactions: s.transactions,
+     categories: s.categories,
+     addMultipleTransactions: s.addMultipleTransactions,
+     setCurrentView: s.setCurrentView,
+   }))
+ );
  const { showToast } = useToast();
 
  const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -87,8 +95,8 @@ export const StatementImportView: React.FC = () => {
  const flagged = flagDuplicates(rawParsed, transactions);
  setStagedList(flagged);
  showToast('success', 'Statement Parsed', `${flagged.length} transactions ready for review`, 3000);
- } catch (err: any) {
- const msg = err?.message || 'Failed to parse file.';
+ } catch (err: unknown) {
+ const msg = err instanceof Error && err.message ? err.message : 'Failed to parse file.';
  setParseError(msg);
  showToast('danger', 'Import Failed', msg, 6000);
  } finally {

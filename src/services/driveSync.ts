@@ -26,6 +26,10 @@ import {
   SyncableStoreName,
   RecurringPayment,
   RecurringPaymentLog,
+  SplitEntry,
+  InvestmentLog,
+  Account,
+  GamificationState,
 } from '../types/finance';
 import {
   getAllFromStore,
@@ -36,15 +40,87 @@ import {
   saveTombstones,
   purgeOldTombstones,
   getDeviceId,
+  getGamificationState,
+  saveGamificationState,
   UserPreferences,
 } from '../utils/db';
 import { googleAuthService } from './googleAuth';
+import { DEFAULT_AI_MODELS } from './aiService';
+import { encodeSyncPayload, decodeSyncResponse } from './driveSyncCodec';
+import { PREF_KEYS, getPrefRaw, setPrefRaw, removePref } from '../utils/preferencesStorage';
 
 const SYNC_FILE_NAME = 'dhanveda-sync.json';
 const DRIVE_FILES_URL = 'https://www.googleapis.com/drive/v3/files';
 const DRIVE_UPLOAD_URL = 'https://www.googleapis.com/upload/drive/v3/files';
 
 export const CLOCK_SKEW_WINDOW_MS = 3000; // 3 seconds tolerance window for device clock skew
+
+export class PreconditionFailedError extends Error {
+  constructor(message = 'Remote sync file changed (412 Precondition Failed)') {
+    super(message);
+    this.name = 'PreconditionFailedError';
+  }
+}
+
+export function mergeArrayStoreLWW<T extends { id: string; updatedAt?: string; createdAt?: string }>(
+  storeName: SyncableStoreName,
+  localItems: T[],
+  remoteItems: T[],
+  mergedTombstonesMap: Map<string, TombstoneRecord>,
+  localDeviceId: string,
+  remoteDeviceId: string
+): T[] {
+  const itemMap = new Map<string, T>();
+  const localMap = new Map(localItems.map(item => [item.id, item]));
+  const remoteMap = new Map(remoteItems.map(item => [item.id, item]));
+  const allIds = new Set([...localMap.keys(), ...remoteMap.keys()]);
+
+  for (const id of allIds) {
+    const localItem = localMap.get(id);
+    const remoteItem = remoteMap.get(id);
+    const tombstone = mergedTombstonesMap.get(`${storeName}:${id}`);
+
+    if (localItem && remoteItem) {
+      const localTime = localItem.updatedAt || localItem.createdAt || '1970-01-01';
+      const remoteTime = remoteItem.updatedAt || remoteItem.createdAt || '1970-01-01';
+      const { diffMs, isSkewTied } = compareTimestampsWithSkew(localTime, remoteTime);
+
+      let winner: T;
+      if (!isSkewTied) {
+        winner = diffMs > 0 ? localItem : remoteItem;
+      } else {
+        const localSplits = (localItem as Partial<Transaction>).splitWith;
+        const remoteSplits = (remoteItem as Partial<Transaction>).splitWith;
+        const localHasSplits = Array.isArray(localSplits) && localSplits.length > 0;
+        const remoteHasSplits = Array.isArray(remoteSplits) && remoteSplits.length > 0;
+        if (localHasSplits && !remoteHasSplits) {
+          winner = localItem;
+        } else if (!localHasSplits && remoteHasSplits) {
+          winner = remoteItem;
+        } else {
+          winner = localDeviceId.localeCompare(remoteDeviceId) >= 0 ? localItem : remoteItem;
+        }
+      }
+
+      const winnerTime = winner.updatedAt || winner.createdAt || '1970-01-01';
+      if (!isRecordDeletedByTombstone(winnerTime, tombstone)) {
+        itemMap.set(id, winner);
+      }
+    } else if (localItem) {
+      const localTime = localItem.updatedAt || localItem.createdAt || '1970-01-01';
+      if (!isRecordDeletedByTombstone(localTime, tombstone)) {
+        itemMap.set(id, localItem);
+      }
+    } else if (remoteItem) {
+      const remoteTime = remoteItem.updatedAt || remoteItem.createdAt || '1970-01-01';
+      if (!isRecordDeletedByTombstone(remoteTime, tombstone)) {
+        itemMap.set(id, remoteItem);
+      }
+    }
+  }
+
+  return Array.from(itemMap.values());
+}
 
 export function compareTimestampsWithSkew(
   timeAStr?: string,
@@ -76,14 +152,28 @@ export class DriveSyncService {
   private lastSyncedAt: string | null = null;
   private lastError: string | null = null;
   private cachedFileId: string | null = null;
+  private cachedEtag: string | null = null;
+  // Passphrase lives strictly in memory — never persisted to localStorage or IndexedDB!
+  private syncPassphrase: string | null = null;
+
+  public setSyncPassphrase(passphrase: string | null): void {
+    this.syncPassphrase = passphrase && passphrase.trim().length > 0 ? passphrase.trim() : null;
+  }
+
+  public hasSyncPassphrase(): boolean {
+    return this.syncPassphrase !== null;
+  }
 
   public clearCache(): void {
     this.cachedFileId = null;
+    this.cachedEtag = null;
+    removePref(PREF_KEYS.DRIVE_SYNC_ETAG);
   }
   private syncListeners: Array<(isSyncing: boolean, lastSyncedAt: string | null, error: string | null) => void> = [];
 
   constructor() {
-    this.lastSyncedAt = localStorage.getItem('dhanveda_last_synced_at');
+    this.lastSyncedAt = getPrefRaw(PREF_KEYS.LAST_SYNCED_AT);
+    this.cachedEtag = getPrefRaw(PREF_KEYS.DRIVE_SYNC_ETAG);
   }
 
   public getLastSyncedAt(): string | null {
@@ -119,7 +209,7 @@ export class DriveSyncService {
     let attempt = 0;
 
     while (attempt < maxRetries) {
-      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
         throw new Error('Device is offline');
       }
 
@@ -145,12 +235,13 @@ export class DriveSyncService {
         }
 
         return res;
-      } catch (err: any) {
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : '';
         // Fast-fail without retry on 401, 403, or offline
         if (
-          err?.message?.includes('401') ||
-          err?.message?.includes('403') ||
-          err?.message?.includes('offline') ||
+          message.includes('401') ||
+          message.includes('403') ||
+          message.includes('offline') ||
           attempt >= maxRetries - 1
         ) {
           throw err;
@@ -172,7 +263,7 @@ export class DriveSyncService {
     if (this.cachedFileId) return this.cachedFileId;
 
     const query = encodeURIComponent(`name = '${SYNC_FILE_NAME}' and trashed = false`);
-    const url = `${DRIVE_FILES_URL}?spaces=appDataFolder&q=${query}&orderBy=createdTime%20asc&fields=files(id,name,modifiedTime)`;
+    const url = `${DRIVE_FILES_URL}?spaces=appDataFolder&q=${query}&orderBy=createdTime%20asc&fields=files(id,name,modifiedTime,headRevisionId)`;
 
     const res = await this.fetchWithRetry(url, {
       headers: {
@@ -187,6 +278,11 @@ export class DriveSyncService {
     const data = await res.json();
     if (data.files && data.files.length > 0) {
       this.cachedFileId = data.files[0].id;
+      if (typeof data.files[0].headRevisionId === 'string' && !this.cachedEtag) {
+        const revId = data.files[0].headRevisionId;
+        this.cachedEtag = revId;
+        setPrefRaw(PREF_KEYS.DRIVE_SYNC_ETAG, revId);
+      }
       return this.cachedFileId;
     }
 
@@ -194,7 +290,7 @@ export class DriveSyncService {
   }
 
   /**
-   * Download remote sync file
+   * Download remote sync file (transparently supports legacy JSON, gzip, and E2E AES-256-GCM envelopes)
    */
   public async downloadSyncFile(fileId: string, token: string): Promise<SyncPayload | null> {
     const res = await this.fetchWithRetry(`${DRIVE_FILES_URL}/${fileId}?alt=media`, {
@@ -205,6 +301,8 @@ export class DriveSyncService {
 
     if (res.status === 404) {
       this.cachedFileId = null;
+      this.cachedEtag = null;
+      removePref(PREF_KEYS.DRIVE_SYNC_ETAG);
       return null;
     }
 
@@ -212,35 +310,58 @@ export class DriveSyncService {
       throw new Error(`Drive download failed with status ${res.status}: ${res.statusText}`);
     }
 
+    const etag = res.headers?.get?.('etag') || res.headers?.get?.('ETag');
+    if (etag) {
+      this.cachedEtag = etag;
+      setPrefRaw(PREF_KEYS.DRIVE_SYNC_ETAG, etag);
+    }
+
     try {
-      const data = await res.json();
-      return data as SyncPayload;
+      const buf = await res.arrayBuffer();
+      return await decodeSyncResponse(new Uint8Array(buf), this.syncPassphrase);
     } catch (err) {
-      console.warn('[DriveSync] Corrupted or invalid JSON in Drive file:', err);
+      if (err instanceof Error && err.message.includes('passphrase')) {
+        throw err;
+      }
+      console.warn('[DriveSync] Corrupted or invalid payload in Drive file:', err);
       return null;
     }
   }
 
   /**
-   * Upload snapshot to Google Drive appDataFolder
+   * Upload snapshot to Google Drive appDataFolder (gzip-compressed, optionally E2E-encrypted, with If-Match locking)
    */
   public async uploadSyncFile(payload: SyncPayload, token: string): Promise<string> {
     const fileId = await this.findSyncFile(token);
-    const content = JSON.stringify(payload);
+    const encoded = await encodeSyncPayload(payload, this.syncPassphrase);
 
     if (fileId) {
-      // Update existing file
+      const headers: Record<string, string> = {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': encoded.contentType,
+      };
+      if (this.cachedEtag) {
+        headers['If-Match'] = this.cachedEtag;
+      }
+
       const res = await this.fetchWithRetry(`${DRIVE_UPLOAD_URL}/${fileId}?uploadType=media`, {
         method: 'PATCH',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-        body: content,
+        headers,
+        body: encoded.body,
       });
+
+      if (res.status === 412) {
+        throw new PreconditionFailedError();
+      }
 
       if (!res.ok) {
         throw new Error(`Drive update failed: ${res.statusText}`);
+      }
+
+      const nextEtag = res.headers?.get?.('etag') || res.headers?.get?.('ETag');
+      if (nextEtag) {
+        this.cachedEtag = nextEtag;
+        setPrefRaw(PREF_KEYS.DRIVE_SYNC_ETAG, nextEtag);
       }
 
       return fileId;
@@ -249,21 +370,24 @@ export class DriveSyncService {
       const metadata = {
         name: SYNC_FILE_NAME,
         parents: ['appDataFolder'],
-        mimeType: 'application/json',
+        mimeType: encoded.contentType,
       };
 
       const boundary = '-------314159265358979323846';
-      const delimiter = `\r\n--${boundary}\r\n`;
-      const closeDelim = `\r\n--${boundary}--`;
+      const encoder = new TextEncoder();
+      const headPart = encoder.encode(
+        `\r\n--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n--${boundary}\r\nContent-Type: ${encoded.contentType}\r\n\r\n`
+      );
+      const tailPart = encoder.encode(`\r\n--${boundary}--`);
+      const bodyBytes =
+        typeof encoded.body === 'string'
+          ? encoder.encode(encoded.body)
+          : new Uint8Array(encoded.body as ArrayBuffer);
 
-      const multipartBody =
-        delimiter +
-        'Content-Type: application/json; charset=UTF-8\r\n\r\n' +
-        JSON.stringify(metadata) +
-        delimiter +
-        'Content-Type: application/json\r\n\r\n' +
-        content +
-        closeDelim;
+      const multipartBuffer = new Uint8Array(headPart.length + bodyBytes.length + tailPart.length);
+      multipartBuffer.set(headPart, 0);
+      multipartBuffer.set(bodyBytes, headPart.length);
+      multipartBuffer.set(tailPart, headPart.length + bodyBytes.length);
 
       const res = await this.fetchWithRetry(`${DRIVE_UPLOAD_URL}?uploadType=multipart`, {
         method: 'POST',
@@ -271,7 +395,7 @@ export class DriveSyncService {
           Authorization: `Bearer ${token}`,
           'Content-Type': `multipart/related; boundary=${boundary}`,
         },
-        body: multipartBody,
+        body: multipartBuffer.buffer,
       });
 
       if (!res.ok) {
@@ -280,6 +404,11 @@ export class DriveSyncService {
 
       const fileData = await res.json();
       this.cachedFileId = fileData.id;
+      const nextEtag = res.headers?.get?.('etag') || res.headers?.get?.('ETag') || fileData.headRevisionId;
+      if (nextEtag) {
+        this.cachedEtag = nextEtag;
+        setPrefRaw(PREF_KEYS.DRIVE_SYNC_ETAG, nextEtag);
+      }
       return fileData.id;
     }
   }
@@ -357,6 +486,8 @@ private mergeWithFreshLocal<T extends { id: string; updatedAt?: string }>(
         localTombstones,
         localRecurringPayments,
         localRecurringPaymentLogs,
+        localAccounts,
+        localGamification,
       ] = await Promise.all([
         getAllFromStore<Transaction>('transactions'),
         getAllFromStore<Category>('categories'),
@@ -372,8 +503,12 @@ private mergeWithFreshLocal<T extends { id: string; updatedAt?: string }>(
         getTombstones(),
         getAllFromStore<RecurringPayment>('recurringPayments'),
         getAllFromStore<RecurringPaymentLog>('recurringPaymentLogs'),
+        getAllFromStore<Account>('accounts'),
+        getGamificationState(),
       ]);
 
+      const MAX_CONFLICT_RETRIES = 3;
+      for (let conflictAttempt = 0; conflictAttempt < MAX_CONFLICT_RETRIES; conflictAttempt++) {
       // 2. Fetch remote sync file
       const fileId = await this.findSyncFile(token);
       let remotePayload: SyncPayload | null = null;
@@ -384,7 +519,7 @@ private mergeWithFreshLocal<T extends { id: string; updatedAt?: string }>(
       // If no remote file exists yet, upload current local snapshot directly
       if (!remotePayload || !remotePayload.stores) {
         const initialPayload: SyncPayload = {
-          version: 3,
+          version: 4,
           deviceId: localDeviceId,
           lastModified: new Date().toISOString(),
           stores: {
@@ -404,7 +539,7 @@ private mergeWithFreshLocal<T extends { id: string; updatedAt?: string }>(
             aiSettings: {
               id: 'current',
               provider: localAISettings?.provider || 'gemini',
-              model: localAISettings?.model || 'gemini-1.5-flash',
+              model: localAISettings?.model || DEFAULT_AI_MODELS.gemini,
               customPromptPrefix: localAISettings?.customPromptPrefix || '',
               updatedAt: localAISettings?.updatedAt || new Date().toISOString(),
             },
@@ -419,13 +554,24 @@ private mergeWithFreshLocal<T extends { id: string; updatedAt?: string }>(
             settlements: localSettlements,
             recurringPayments: localRecurringPayments,
             recurringPaymentLogs: localRecurringPaymentLogs,
+            accounts: localAccounts,
+            gamification: localGamification ? { ...localGamification, id: 'current' } : undefined,
           },
           tombstones: localTombstones,
         };
 
-        await this.uploadSyncFile(initialPayload, token);
+        try {
+          await this.uploadSyncFile(initialPayload, token);
+        } catch (uploadErr) {
+          if (uploadErr instanceof PreconditionFailedError && conflictAttempt < MAX_CONFLICT_RETRIES - 1) {
+            this.cachedEtag = null;
+            removePref(PREF_KEYS.DRIVE_SYNC_ETAG);
+            continue;
+          }
+          throw uploadErr;
+        }
         this.lastSyncedAt = new Date().toISOString();
-        localStorage.setItem('dhanveda_last_synced_at', this.lastSyncedAt);
+        setPrefRaw(PREF_KEYS.LAST_SYNCED_AT, this.lastSyncedAt);
         this.syncInProgress = false;
         this.notify();
         return true;
@@ -485,8 +631,8 @@ private mergeWithFreshLocal<T extends { id: string; updatedAt?: string }>(
             } else {
               // If timestamps are tied or within clock skew tolerance (3s):
               // 1. Preserve record that contains splits
-              const localSplits = (localItem as any).splitWith;
-              const remoteSplits = (remoteItem as any).splitWith;
+              const localSplits = (localItem as Partial<Transaction>).splitWith;
+              const remoteSplits = (remoteItem as Partial<Transaction>).splitWith;
               const localHasSplits = Array.isArray(localSplits) && localSplits.length > 0;
               const remoteHasSplits = Array.isArray(remoteSplits) && remoteSplits.length > 0;
               if (localHasSplits && !remoteHasSplits) {
@@ -523,7 +669,7 @@ private mergeWithFreshLocal<T extends { id: string; updatedAt?: string }>(
       // Merge all multi-item stores
       const rawMergedTransactions = mergeArrayStore('transactions', localTransactions, remotePayload.stores.transactions || []);
       const mergedTransactions: Transaction[] = rawMergedTransactions.map(t => {
-        let cleanSplits: any[] | undefined = undefined;
+        let cleanSplits: SplitEntry[] | undefined = undefined;
         if (Array.isArray(t.splitWith) && t.splitWith.length > 0) {
           cleanSplits = t.splitWith.map((s, idx) => ({
             id: s.id || `split-${t.id}-${idx + 1}`,
@@ -551,7 +697,7 @@ private mergeWithFreshLocal<T extends { id: string; updatedAt?: string }>(
         const localInv = localInvestmentsMap.get(inv.id);
         const remoteInv = remoteInvestmentsMap.get(inv.id);
         if (localInv && remoteInv) {
-          const logMap = new Map<string, any>();
+          const logMap = new Map<string, InvestmentLog>();
           for (const l of [...(localInv.logs || []), ...(remoteInv.logs || [])]) {
             if (!l) continue;
             const key = l.id || `${l.date}-${l.investedDelta}-${l.valueDelta}`;
@@ -610,6 +756,48 @@ private mergeWithFreshLocal<T extends { id: string; updatedAt?: string }>(
       const mergedAiReports = mergeArrayStore('aiReports', localAiReports, remotePayload.stores.aiReports || []);
       const mergedRecurringPayments = mergeArrayStore('recurringPayments', localRecurringPayments, remotePayload.stores.recurringPayments || []);
       const mergedRecurringPaymentLogs = mergeArrayStore('recurringPaymentLogs', localRecurringPaymentLogs, remotePayload.stores.recurringPaymentLogs || []);
+      const mergedAccounts = mergeArrayStore('accounts', localAccounts, remotePayload.stores.accounts || []);
+
+      // Merge Single-Record Store: Gamification (streaks, XP, badges union)
+      const remoteGam = remotePayload.stores.gamification;
+      let mergedGamification: GamificationState | null = localGamification;
+      if (remoteGam && localGamification) {
+        const unlockedIds = Array.from(
+          new Set([...(localGamification.unlockedBadgeIds || []), ...(remoteGam.unlockedBadgeIds || [])])
+        );
+        const unlockedDates: Record<string, string> = {
+          ...(remoteGam.unlockedBadgeDates || {}),
+          ...(localGamification.unlockedBadgeDates || {}),
+        };
+        const localActive = localGamification.streak?.lastActiveDate || '';
+        const remoteActive = remoteGam.streak?.lastActiveDate || '';
+        const newerStreak =
+          remoteActive > localActive
+            ? remoteGam.streak
+            : localActive > remoteActive
+            ? localGamification.streak
+            : {
+                currentStreak: Math.max(localGamification.streak?.currentStreak || 0, remoteGam.streak?.currentStreak || 0),
+                longestStreak: Math.max(localGamification.streak?.longestStreak || 0, remoteGam.streak?.longestStreak || 0),
+                lastActiveDate: localActive || remoteActive,
+              };
+        mergedGamification = {
+          streak: {
+            ...newerStreak,
+            longestStreak: Math.max(
+              localGamification.streak?.longestStreak || 0,
+              remoteGam.streak?.longestStreak || 0
+            ),
+          },
+          unlockedBadgeIds: unlockedIds,
+          unlockedBadgeDates: unlockedDates,
+          totalXP: Math.max(localGamification.totalXP || 0, remoteGam.totalXP || 0),
+          level: Math.max(localGamification.level || 1, remoteGam.level || 1),
+        };
+      } else if (remoteGam) {
+        const { id: _id, ...cleanGam } = remoteGam;
+        mergedGamification = cleanGam;
+      }
 
       // Merge Single-Record Store: EmergencyFund
       const remoteEmergency = remotePayload.stores.emergencyFund;
@@ -693,7 +881,7 @@ private mergeWithFreshLocal<T extends { id: string; updatedAt?: string }>(
       const localKey = localAISettings?.apiKey || '';
       const remoteAISettings = remotePayload.stores.aiSettings;
       let mergedAiProvider = localAISettings?.provider || 'gemini';
-      let mergedAiModel = localAISettings?.model || 'gemini-1.5-flash';
+      let mergedAiModel = localAISettings?.model || DEFAULT_AI_MODELS.gemini;
       let mergedAiPrompt = localAISettings?.customPromptPrefix || '';
       let mergedAiUpdatedAt = localAISettings?.updatedAt || new Date().toISOString();
 
@@ -723,7 +911,7 @@ private mergeWithFreshLocal<T extends { id: string; updatedAt?: string }>(
 
       // 4. Upload consolidated snapshot to Google Drive first (Two-Phase Commit safety)
       const consolidatedPayload: SyncPayload = {
-        version: 3,
+        version: 4,
         deviceId: localDeviceId,
         lastModified: new Date().toISOString(),
         stores: {
@@ -746,11 +934,22 @@ private mergeWithFreshLocal<T extends { id: string; updatedAt?: string }>(
           settlements: mergedSettlements,
           recurringPayments: mergedRecurringPayments,
           recurringPaymentLogs: mergedRecurringPaymentLogs,
+          accounts: mergedAccounts,
+          gamification: mergedGamification ? { ...mergedGamification, id: 'current' } : undefined,
         },
         tombstones: mergedTombstones,
       };
 
-      await this.uploadSyncFile(consolidatedPayload, token);
+      try {
+        await this.uploadSyncFile(consolidatedPayload, token);
+      } catch (uploadErr) {
+        if (uploadErr instanceof PreconditionFailedError && conflictAttempt < MAX_CONFLICT_RETRIES - 1) {
+          this.cachedEtag = null;
+          removePref(PREF_KEYS.DRIVE_SYNC_ETAG);
+          continue;
+        }
+        throw uploadErr;
+      }
 
       // 5. Commit merged results to local IndexedDB only after remote upload succeeds
       // Re-read fresh local stores to protect concurrent edits made while sync was in flight
@@ -765,6 +964,7 @@ private mergeWithFreshLocal<T extends { id: string; updatedAt?: string }>(
         freshAiReports,
         freshRecurringPayments,
         freshRecurringPaymentLogs,
+        freshAccounts,
         freshEmergency,
         freshPrefs,
         freshAISettings,
@@ -779,6 +979,7 @@ private mergeWithFreshLocal<T extends { id: string; updatedAt?: string }>(
         getAllFromStore<AIHealthReport>('aiReports'),
         getAllFromStore<RecurringPayment>('recurringPayments'),
         getAllFromStore<RecurringPaymentLog>('recurringPaymentLogs'),
+        getAllFromStore<Account>('accounts'),
         getSingleRecord<EmergencyFund & { id: string }>('emergencyFund', 'current'),
         getSingleRecord<UserPreferences>('userPreferences', 'general'),
         getSingleRecord<AISettings & { id: string }>('aiSettings', 'current'),
@@ -794,6 +995,7 @@ private mergeWithFreshLocal<T extends { id: string; updatedAt?: string }>(
       const finalAiReports = this.mergeWithFreshLocal(mergedAiReports, freshAiReports, localAiReports);
       const finalRecurringPayments = this.mergeWithFreshLocal(mergedRecurringPayments, freshRecurringPayments, localRecurringPayments);
       const finalRecurringPaymentLogs = this.mergeWithFreshLocal(mergedRecurringPaymentLogs, freshRecurringPaymentLogs, localRecurringPaymentLogs);
+      const finalAccounts = this.mergeWithFreshLocal(mergedAccounts, freshAccounts, localAccounts);
 
       const finalEmergency = freshEmergency && (!localEmergency || (freshEmergency.updatedAt || '') > (localEmergency.updatedAt || ''))
         ? freshEmergency
@@ -805,7 +1007,7 @@ private mergeWithFreshLocal<T extends { id: string; updatedAt?: string }>(
         ? freshAISettings
         : mergedAISettings;
 
-      await Promise.all([
+      const commitTasks: Array<Promise<unknown>> = [
         persistDiff('transactions', freshTransactions, finalTransactions),
         persistDiff('categories', freshCategories, finalCategories),
         persistDiff('budgets', freshBudgets, finalBudgets),
@@ -816,22 +1018,29 @@ private mergeWithFreshLocal<T extends { id: string; updatedAt?: string }>(
         persistDiff('aiReports', freshAiReports, finalAiReports),
         persistDiff('recurringPayments', freshRecurringPayments, finalRecurringPayments),
         persistDiff('recurringPaymentLogs', freshRecurringPaymentLogs, finalRecurringPaymentLogs),
+        persistDiff('accounts', freshAccounts, finalAccounts),
         saveSingleRecord('emergencyFund', finalEmergency),
         saveSingleRecord('userPreferences', finalPrefs),
         saveSingleRecord('aiSettings', finalAISettings),
         saveTombstones(mergedTombstones),
-      ]);
+      ];
+      if (mergedGamification) {
+        commitTasks.push(saveGamificationState(mergedGamification));
+      }
+      await Promise.all(commitTasks);
 
       this.lastSyncedAt = new Date().toISOString();
-      localStorage.setItem('dhanveda_last_synced_at', this.lastSyncedAt);
+      setPrefRaw(PREF_KEYS.LAST_SYNCED_AT, this.lastSyncedAt);
       this.syncInProgress = false;
       this.lastError = null;
       this.notify();
       return true;
-    } catch (err: any) {
+      }
+      throw new Error('Drive sync conflict persisted after 3 retries.');
+    } catch (err: unknown) {
       console.error('[DriveSync] Sync execution failed:', err);
       this.syncInProgress = false;
-      this.lastError = err?.message || 'Sync failed';
+      this.lastError = err instanceof Error && err.message ? err.message : 'Sync failed';
       this.notify();
       return false;
     }

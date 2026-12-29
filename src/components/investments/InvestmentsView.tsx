@@ -1,34 +1,53 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, Suspense, lazy } from 'react';
 import {
  Plus,
  TrendingUp,
  Edit3,
  Trash2,
+ RefreshCw,
 } from 'lucide-react';
-import { useFinance } from '../../context/FinanceContext';
+import { useShallow } from 'zustand/react/shallow';
+import { useFinanceStore } from '../../store/useFinanceStore';
+import { useInvestmentMetrics } from '../../store/hooks';
 import { Investment } from '../../types/finance';
-import { AnimatedNumber } from '../common/AnimatedNumber';
-import { EmptyState } from '../common/EmptyState';
+import { AnimatedCurrency } from '../ui/AnimatedCurrency';
+import { EmptyState } from '../ui/EmptyState';
+import { LazyInView } from '../common/LazyInView';
 import { InvestmentModal } from './InvestmentModal';
-import { PortfolioAllocationChart } from './PortfolioAllocationChart';
-import { WealthCompoundingSimulator } from './WealthCompoundingSimulator';
 import { INDIAN_WEALTH_PALETTE } from '../../constants/theme';
 import { useStaggerChildren } from '../../hooks/useStaggerChildren';
-import { Button, Card, Money, Stat } from '../ui';
+import { Button, Card, Money, Stat, Skeleton } from '../ui';
 import { calculateInvestmentAnnualReturn } from '../../utils/investmentCalculations';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { useToast } from '../../context/ToastContext';
+import { syncMutualFundNavs } from '../../services/navService';
+
+const PortfolioAllocationChart = lazy(() =>
+  import('./PortfolioAllocationChart').then((m) => ({ default: m.PortfolioAllocationChart }))
+);
+const WealthCompoundingSimulator = lazy(() =>
+  import('./WealthCompoundingSimulator').then((m) => ({ default: m.WealthCompoundingSimulator }))
+);
 
 export const InvestmentsView: React.FC = () => {
  const { containerRef: assetGridRef, getChildStyle } = useStaggerChildren(50);
  const {
- investments,
- totalInvestmentValue,
- totalInvestedAmount,
- totalInvestmentGainLoss,
- totalInvestmentGainLossPct,
- deleteInvestment,
- } = useFinance();
+   investments,
+   updateInvestment,
+   deleteInvestment,
+ } = useFinanceStore(
+   useShallow((s) => ({
+     investments: s.investments,
+     updateInvestment: s.updateInvestment,
+     deleteInvestment: s.deleteInvestment,
+   }))
+ );
+ const {
+   totalInvestmentValue,
+   totalInvestedAmount,
+   totalInvestmentGainLoss,
+   totalInvestmentGainLossPct,
+ } = useInvestmentMetrics();
 
  const safeTotalValue = Number.isFinite(totalInvestmentValue) ? totalInvestmentValue : 0;
  const safeTotalInvested = Number.isFinite(totalInvestedAmount) ? totalInvestedAmount : 0;
@@ -41,11 +60,57 @@ export const InvestmentsView: React.FC = () => {
  const [selectedInvestment, setSelectedInvestment] = useState<Investment | null>(null);
  const [filterType, setFilterType] = useState<string>('all');
  const [isMounted, setIsMounted] = useState(false);
+ const [isSyncingNavs, setIsSyncingNavs] = useState(false);
 
  useEffect(() => {
    const t = setTimeout(() => setIsMounted(true), 50);
    return () => clearTimeout(t);
  }, []);
+
+ const eligibleNavCount = useMemo(
+   () => investments.filter((i) => i.amfiSchemeCode && i.units && i.units > 0).length,
+   [investments]
+ );
+
+ const handleSyncNavs = async () => {
+   if (isSyncingNavs) return;
+   if (eligibleNavCount === 0) {
+     showToast(
+       'info',
+       'No Linked Mutual Funds',
+       'Edit a Mutual Fund holding to add its AMFI scheme code and units held.'
+     );
+     return;
+   }
+   setIsSyncingNavs(true);
+   try {
+     const res = await syncMutualFundNavs(investments);
+     const nowIso = new Date().toISOString();
+     for (const item of res.updated) {
+       updateInvestment(item.id, {
+         currentValue: item.newValue,
+         lastUpdated: nowIso,
+       });
+     }
+     if (res.updated.length > 0 && res.failed.length === 0) {
+       showToast('success', 'NAVs Updated', `Refreshed valuation for ${res.updated.length} fund(s).`);
+     } else if (res.updated.length > 0) {
+       showToast(
+         'warning',
+         'Partial NAV Sync',
+         `Updated ${res.updated.length} fund(s); ${res.failed.length} could not be fetched.`
+       );
+     } else {
+       showToast(
+         'warning',
+         'NAV Sync Unavailable',
+         res.failed[0]?.reason || 'Could not reach AMFI NAV endpoint. Using existing values.'
+       );
+     }
+   } finally {
+     setIsSyncingNavs(false);
+   }
+ };
 
  const totalMonthlySIP = useMemo(() => {
  return investments.reduce((sum, i) => sum + (Number.isFinite(i.sipAmount) && i.sipAmount ? i.sipAmount : 0), 0);
@@ -120,7 +185,7 @@ export const InvestmentsView: React.FC = () => {
  </p>
  <div className="flex flex-wrap items-baseline gap-3">
  <h2 className="text-3xl sm:text-4xl font-black font-numeric tracking-tight text-ink-1">
- <AnimatedNumber value={safeTotalValue} animateOnMount={true} />
+ <AnimatedCurrency value={safeTotalValue} />
  </h2>
  <span
  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold font-numeric ${
@@ -129,15 +194,24 @@ export const InvestmentsView: React.FC = () => {
  : 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400 border border-rose-500/20'
  }`}
  >
- {safeTotalGainLoss >= 0 ? '+' : ''}<AnimatedNumber value={safeTotalGainLoss} animateOnMount={true} /> ({safeTotalGainLossPct >= 0 ? '+' : ''}{safeTotalGainLossPct.toFixed(1)}%)
+ {safeTotalGainLoss >= 0 ? '+' : ''}<AnimatedCurrency value={safeTotalGainLoss} /> ({safeTotalGainLossPct >= 0 ? '+' : ''}{safeTotalGainLossPct.toFixed(1)}%)
  </span>
  </div>
  <p className="mt-2 text-xs text-ink-3">
- Invested: <span className="font-semibold font-numeric text-ink-1"><AnimatedNumber value={safeTotalInvested} animateOnMount={true} /></span> • Monthly SIPs: <span className="font-semibold font-numeric text-reward dark:text-reward"><AnimatedNumber value={totalMonthlySIP} animateOnMount={true} /></span>
+ Invested: <span className="font-semibold font-numeric text-ink-1"><AnimatedCurrency value={safeTotalInvested} /></span> • Monthly SIPs: <span className="font-semibold font-numeric text-reward dark:text-reward"><AnimatedCurrency value={totalMonthlySIP} /></span>
  </p>
  </div>
 
  <div className="flex flex-wrap items-center gap-3">
+ <Button
+ variant="secondary"
+ size="md"
+ onClick={handleSyncNavs}
+ disabled={isSyncingNavs}
+ leftIcon={<RefreshCw className={`h-4 w-4 ${isSyncingNavs ? 'animate-spin' : ''}`} />}
+ >
+ {isSyncingNavs ? 'Syncing...' : 'Sync NAVs'}
+ </Button>
  <Button
  variant="primary"
  size="md"
@@ -244,10 +318,14 @@ export const InvestmentsView: React.FC = () => {
  </Card>
 
  {/* Interactive 25-Year SIP & Multi-Asset Wealth Compounding Scrubber */}
+ <LazyInView minHeight={360} rootMargin="200px">
+ <Suspense fallback={<Skeleton className="h-[360px] w-full rounded-2xl" />}>
  <WealthCompoundingSimulator
  portfolioMonthlySIP={totalMonthlySIP}
  portfolioCurrentValue={safeTotalValue}
  />
+ </Suspense>
+ </LazyInView>
 
  {investments.length === 0 ? (
  <EmptyState
@@ -323,7 +401,13 @@ export const InvestmentsView: React.FC = () => {
  )}
 
  {/* Donut Chart View (Collapsible / Secondary) */}
- {investments.length > 0 && <PortfolioAllocationChart investments={investments} />}
+ {investments.length > 0 && (
+ <LazyInView minHeight={260} rootMargin="200px">
+ <Suspense fallback={<Skeleton className="h-[260px] w-full rounded-2xl" />}>
+ <PortfolioAllocationChart investments={investments} />
+ </Suspense>
+ </LazyInView>
+ )}
 
  {/* Holdings List with Filters */}
  {investments.length === 0 ? (
@@ -434,7 +518,7 @@ export const InvestmentsView: React.FC = () => {
  <td className="py-3.5 px-4 text-right whitespace-nowrap font-numeric">
  <div className="flex flex-col items-end gap-0.5">
  <span
- className={`inline-flex items-center gap-0.5 px-2 py-0.5 rounded-md text-xs font-semibold ${
+ className={`inline-flex items-center gap-0.5 px-2 py-0.5 rounded-lg text-xs font-semibold ${
  isProfitable
  ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400'
  : 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400'

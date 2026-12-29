@@ -14,8 +14,8 @@ import {
 } from 'lucide-react';
 import { useGamification } from '../../context/GamificationContext';
 import { BadgeCategory, BadgeTier } from '../../types/finance';
-import { ProgressBar } from '../common/ProgressBar';
-import { EmptyState } from '../common/EmptyState';
+import { Progress } from '../ui/Progress';
+import { EmptyState } from '../ui/EmptyState';
 import { IconRenderer } from '../common/IconRenderer';
 import { useStaggerChildren } from '../../hooks/useStaggerChildren';
 
@@ -137,7 +137,7 @@ export const BadgeShowcase: React.FC = () => {
  {levelInfo.progress}%
  </span>
  </div>
- <ProgressBar value={levelInfo.progress} max={100} size="sm" glowOnMilestone />
+ <Progress value={levelInfo.progress} max={100} size="sm" tone="positive" glow />
  <div className="flex justify-between items-center text-xs text-ink-3 mt-2 font-numeric">
  <span>{totalXP} XP</span>
  <span>{levelInfo.xpToNext} XP to Level {levelInfo.level + 1}</span>

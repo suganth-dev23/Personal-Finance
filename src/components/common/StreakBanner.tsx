@@ -1,8 +1,7 @@
 import React from 'react';
 import { Flame, Trophy, CheckCircle2, AlertCircle, Sparkles } from 'lucide-react';
 import { useGamification } from '../../context/GamificationContext';
-import { useFinance } from '../../context/FinanceContext';
-import { AnimatedNumber } from './AnimatedNumber';
+import { useFinanceStore } from '../../store/useFinanceStore';
 import { getTodayString } from '../../utils/date';
 
 interface StreakBannerProps {
@@ -11,7 +10,7 @@ interface StreakBannerProps {
 
 export const StreakBanner: React.FC<StreakBannerProps> = ({ compact = false }) => {
  const { streak, levelInfo } = useGamification();
- const { setCurrentView } = useFinance();
+ const setCurrentView = useFinanceStore((s) => s.setCurrentView);
  const isLoggedToday = streak.lastActiveDate === getTodayString();
 
  const isTitan = streak.currentStreak >= 30;
@@ -132,10 +131,7 @@ export const StreakBanner: React.FC<StreakBannerProps> = ({ compact = false }) =
 
  <div className="flex items-baseline gap-2 mt-0.5">
  <span className="text-2xl sm:text-3xl font-black font-numeric tracking-tight text-ink-1">
- <AnimatedNumber
- value={streak.currentStreak}
- format={n => Math.round(n).toString()}
- />
+ {Math.round(streak.currentStreak)}
  </span>
  <span className="text-xs font-semibold text-ink-3">
  {streak.currentStreak === 1 ? 'day logging streak' : 'days logging streak'}
