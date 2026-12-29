@@ -280,7 +280,10 @@ export const TransactionCardRow: React.FC<TransactionRowProps> = React.memo(func
 
   const x = useMotionValue(0);
   const startXRef = useRef<number | null>(null);
+  const startYRef = useRef<number | null>(null);
   const startOffsetRef = useRef(0);
+  const gestureStateRef = useRef<'idle' | 'horizontal' | 'vertical'>('idle');
+  const activePointerIdRef = useRef<number | null>(null);
   const [isSwipedOpen, setIsSwipedOpen] = useState(false);
 
   const snapTo = (target: number) => {
@@ -288,27 +291,69 @@ export const TransactionCardRow: React.FC<TransactionRowProps> = React.memo(func
     animate(x, target, reduced ? { duration: 0 } : SPRING_FLUID);
   };
 
+  const releaseCapture = (el: HTMLDivElement) => {
+    const pid = activePointerIdRef.current;
+    if (pid !== null && el.hasPointerCapture?.(pid)) {
+      el.releasePointerCapture(pid);
+    }
+    activePointerIdRef.current = null;
+  };
+
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest('button, a')) return;
     startXRef.current = e.clientX;
+    startYRef.current = e.clientY;
     startOffsetRef.current = x.get();
+    gestureStateRef.current = 'idle';
+    activePointerIdRef.current = e.pointerId;
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (startXRef.current === null) return;
+    if (startXRef.current === null || startYRef.current === null) return;
+    if (gestureStateRef.current === 'vertical') return;
+
     const dx = e.clientX - startXRef.current;
+    const dy = e.clientY - startYRef.current;
+
+    if (gestureStateRef.current === 'idle') {
+      if (Math.hypot(dx, dy) < 10) return;
+      if (Math.abs(dx) > Math.abs(dy) * 1.25) {
+        gestureStateRef.current = 'horizontal';
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+      } else {
+        gestureStateRef.current = 'vertical';
+        return;
+      }
+    }
+
     const next = Math.max(SWIPE_REVEAL_PX - 18, Math.min(12, startOffsetRef.current + dx));
     x.set(next);
   };
 
-  const handlePointerUp = () => {
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
     if (startXRef.current === null) return;
+    const wasHorizontal = gestureStateRef.current === 'horizontal';
     startXRef.current = null;
+    startYRef.current = null;
+    gestureStateRef.current = 'idle';
+    releaseCapture(e.currentTarget);
+
+    if (!wasHorizontal) return;
     if (x.get() < SWIPE_REVEAL_PX / 2) {
       snapTo(SWIPE_REVEAL_PX);
     } else {
       snapTo(0);
     }
+  };
+
+  const handlePointerCancel = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (startXRef.current === null) return;
+    const settleTarget = startOffsetRef.current < SWIPE_REVEAL_PX / 2 ? SWIPE_REVEAL_PX : 0;
+    startXRef.current = null;
+    startYRef.current = null;
+    gestureStateRef.current = 'idle';
+    releaseCapture(e.currentTarget);
+    snapTo(settleTarget);
   };
 
   return (
@@ -356,7 +401,7 @@ export const TransactionCardRow: React.FC<TransactionRowProps> = React.memo(func
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
-        onPointerCancel={handlePointerUp}
+        onPointerCancel={handlePointerCancel}
         className={`relative bg-surface p-4 flex items-center justify-between gap-3 transition-colors duration-150 touch-pan-y will-change-transform ${
           isHighlighted
             ? 'ring-2 ring-primary/50 bg-primary-tint/50 rounded-2xl'

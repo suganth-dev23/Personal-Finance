@@ -323,7 +323,7 @@ export const CashFlowChart: React.FC<CashFlowChartProps> = React.memo(
               <button
                 type="button"
                 onClick={() => handleToggleSeries('inflow')}
-                className={`press inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition-all cursor-pointer ${
+                className={`press inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition-colors cursor-pointer ${
                   visibleSeries.inflow
                     ? 'bg-surface border-line text-ink-1 shadow-2xs'
                     : 'bg-sunken/50 border-transparent text-ink-3 opacity-60'
@@ -340,7 +340,7 @@ export const CashFlowChart: React.FC<CashFlowChartProps> = React.memo(
               <button
                 type="button"
                 onClick={() => handleToggleSeries('outflow')}
-                className={`press inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition-all cursor-pointer ${
+                className={`press inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition-colors cursor-pointer ${
                   visibleSeries.outflow
                     ? 'bg-surface border-line text-ink-1 shadow-2xs'
                     : 'bg-sunken/50 border-transparent text-ink-3 opacity-60'
@@ -358,7 +358,7 @@ export const CashFlowChart: React.FC<CashFlowChartProps> = React.memo(
                 <button
                   type="button"
                   onClick={() => handleToggleSeries('net')}
-                  className={`press inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition-all cursor-pointer ${
+                  className={`press inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition-colors cursor-pointer ${
                     visibleSeries.net
                       ? 'bg-surface border-line text-ink-1 shadow-2xs'
                       : 'bg-sunken/50 border-transparent text-ink-3 opacity-60'

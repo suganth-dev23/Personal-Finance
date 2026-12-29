@@ -11,7 +11,7 @@ import {
   RecurringPayment,
   RecurringPaymentLog,
 } from '../types/finance';
-import { getCurrentMonthYear, getMonthKey } from '../utils/date';
+import { getCurrentMonthYear, getMonthKey, getPeriodRange, type PeriodMode } from '../utils/date';
 import { getPaymentSchedule, calculateMonthlyEquivalent } from '../utils/recurringDates';
 import type { FinancialAggregates } from '../services/aiService';
 
@@ -119,6 +119,121 @@ export function computeMonthlyMetrics(
     currentMonthSavingsRate,
     averageMonthlyExpenses,
   };
+}
+
+export interface PeriodDateRange {
+  start: string;
+  end: string;
+  label: string;
+}
+
+export interface PeriodMetrics {
+  periodMode: PeriodMode;
+  label: string;
+  shortLabel: 'Mo' | 'Qtr' | 'FY';
+  start: string;
+  end: string;
+  transactions: Transaction[];
+  income: number;
+  expense: number;
+  net: number;
+  savingsRate: number;
+}
+
+export function getPeriodDateRange(
+  selectedMonth: string,
+  periodMode: PeriodMode
+): PeriodDateRange {
+  const safeMonth = selectedMonth && /^\d{4}-\d{2}/.test(selectedMonth)
+    ? selectedMonth
+    : getCurrentMonthYear().key;
+  const referenceDate = safeMonth.length === 7 ? `${safeMonth}-01` : safeMonth;
+  const range = getPeriodRange(periodMode, referenceDate);
+  return {
+    start: range.startDate,
+    end: range.endDate,
+    label: range.label,
+  };
+}
+
+export function computePeriodMetrics(
+  transactions: Transaction[],
+  selectedMonth: string,
+  periodMode: PeriodMode
+): PeriodMetrics {
+  const { start, end, label } = getPeriodDateRange(selectedMonth, periodMode);
+  const filtered: Transaction[] = [];
+  let income = 0;
+  let expense = 0;
+
+  for (let i = 0; i < transactions.length; i++) {
+    const t = transactions[i];
+    if (!t.date) continue;
+    const d = t.date.slice(0, 10);
+    if (d < start || d > end) continue;
+    filtered.push(t);
+    if (t.kind === 'transfer') continue;
+    if (t.type === 'credit') income += t.amount;
+    else expense += t.amount;
+  }
+
+  const net = income - expense;
+  const savingsRate = income > 0 ? (net / income) * 100 : 0;
+  const shortLabel: 'Mo' | 'Qtr' | 'FY' =
+    periodMode === 'fy' ? 'FY' : periodMode === 'quarterly' ? 'Qtr' : 'Mo';
+
+  return {
+    periodMode,
+    label,
+    shortLabel,
+    start,
+    end,
+    transactions: filtered,
+    income,
+    expense,
+    net,
+    savingsRate,
+  };
+}
+
+export function computeCategorySpendingForPeriod(
+  transactions: Transaction[],
+  categories: Category[],
+  selectedMonth: string,
+  periodMode: PeriodMode,
+  budgets: Budget[] = []
+): CategorySpendingItem[] {
+  const { start, end } = getPeriodDateRange(selectedMonth, periodMode);
+  const spendMap: Record<string, number> = {};
+
+  for (let i = 0; i < transactions.length; i++) {
+    const t = transactions[i];
+    if (!t.date || t.kind === 'transfer' || t.type !== 'debit') continue;
+    const d = t.date.slice(0, 10);
+    if (d < start || d > end) continue;
+    spendMap[t.category] = (spendMap[t.category] || 0) + (Number.isFinite(t.amount) ? t.amount : 0);
+  }
+
+  const budgetMultiplier = periodMode === 'fy' ? 12 : periodMode === 'quarterly' ? 3 : 1;
+  const budgetMap = new Map(
+    budgets.map((b) => [(b.category || '').toLowerCase(), b.monthlyLimit * budgetMultiplier])
+  );
+  const categoryInfoMap = new Map(categories.map((c) => [(c.name || '').toLowerCase(), c]));
+
+  const result: CategorySpendingItem[] = Object.entries(spendMap).map(([categoryName, spent]) => {
+    const budget = budgetMap.get((categoryName || '').toLowerCase()) || 0;
+    const catInfo = categoryInfoMap.get((categoryName || '').toLowerCase());
+    return {
+      category: categoryName,
+      spent,
+      budget,
+      percentUsed: budget > 0 ? (spent / budget) * 100 : 0,
+      color: catInfo?.color || '#64748b',
+      icon: catInfo?.icon || 'Tag',
+    };
+  });
+
+  return result.sort((a, b) => b.spent - a.spent);
 }
 
 export interface InvestmentMetrics {

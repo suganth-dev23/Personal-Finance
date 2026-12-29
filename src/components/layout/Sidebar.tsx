@@ -225,7 +225,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenAddTx }) => {
                 <button
                   type="button"
                   onClick={() => toggleGroup(section.key)}
-                  className="hidden xl:flex w-full items-center justify-between px-3 py-1 text-[11px] uppercase tracking-wider font-semibold text-ink-3 hover:text-ink-1 transition-colors cursor-pointer"
+                  className="hidden xl:flex w-full items-center justify-between px-3 py-1 text-xs uppercase tracking-wider font-semibold text-ink-3 hover:text-ink-1 transition-colors cursor-pointer"
                 >
                   <span>{section.title}</span>
                   <m.span
@@ -268,7 +268,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenAddTx }) => {
       {/* Bottom Net Worth + XP Dock */}
       <div className="p-2.5 xl:p-3.5 border-t border-line space-y-2.5 bg-app/50">
         <div className="hidden xl:block p-2.5 surface-sunken rounded-xl">
-          <p className="text-[11px] font-semibold text-ink-3">Bank &amp; Cash (Liquid)</p>
+          <p className="text-xs font-semibold text-ink-3">Bank &amp; Cash (Liquid)</p>
           <div className="mt-0.5">
             <AnimatedCurrency
               value={totalBalance}
@@ -300,7 +300,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenAddTx }) => {
             <span className="font-extrabold text-xs text-reward flex items-center gap-1">
               <Trophy className="w-3.5 h-3.5 text-reward" /> Level {levelInfo.level}
             </span>
-            <span className="font-numeric tabular-nums text-[11px] text-ink-3 font-semibold">
+            <span className="font-numeric tabular-nums text-xs text-ink-3 font-semibold">
               {totalXP} XP
             </span>
           </div>
@@ -322,7 +322,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenAddTx }) => {
         </div>
 
         <div className="flex items-center justify-center xl:justify-between pt-0.5">
-          <span className="hidden xl:inline text-[11px] text-ink-3 pl-1">
+          <span className="hidden xl:inline text-xs text-ink-3 pl-1">
             Local-first vault
           </span>
           <m.button

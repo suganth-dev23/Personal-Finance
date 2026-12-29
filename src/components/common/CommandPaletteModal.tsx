@@ -397,7 +397,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                   <X className="w-3.5 h-3.5" />
                 </button>
               )}
-              <span className="hidden sm:inline-block px-2 py-0.5 rounded-lg bg-sunken border border-line text-[10px] font-bold text-ink-3">
+              <span className="hidden sm:inline-block px-2 py-0.5 rounded-lg bg-sunken border border-line text-xs font-bold text-ink-3">
                 ESC
               </span>
             </div>
@@ -415,7 +415,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                   className="w-full text-left px-4 py-3 bg-primary-tint/70 hover:bg-primary-tint border-b border-primary/20 flex items-center justify-between gap-3 transition-colors cursor-pointer"
                 >
                   <div className="min-w-0 space-y-1.5">
-                    <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-primary">
+                    <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-primary">
                       <Zap className="w-3.5 h-3.5" />
                       <span>Instant Quick-Add Detected</span>
                     </div>
@@ -430,10 +430,10 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                       <span className="px-2 py-0.5 rounded-lg bg-surface border border-line text-xs font-semibold text-ink-1 truncate max-w-[160px]">
                         {parsedNL.description}
                       </span>
-                      <span className="px-2 py-0.5 rounded-lg bg-surface border border-line text-[11px] font-medium text-ink-2">
+                      <span className="px-2 py-0.5 rounded-lg bg-surface border border-line text-xs font-medium text-ink-2">
                         {parsedNL.category}
                       </span>
-                      <span className="px-2 py-0.5 rounded-lg bg-surface border border-line text-[11px] font-medium text-ink-3">
+                      <span className="px-2 py-0.5 rounded-lg bg-surface border border-line text-xs font-medium text-ink-3">
                         {parsedNL.paymentMethod}
                       </span>
                     </div>
@@ -461,7 +461,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                   return (
                     <React.Fragment key={cmd.id}>
                       {showGroupHeader && (
-                        <div className="px-3 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-ink-3">
+                        <div className="px-3 pt-2 pb-1 text-xs font-bold uppercase tracking-wider text-ink-3">
                           {cmd.group}
                         </div>
                       )}
@@ -495,7 +495,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                               {cmd.label}
                             </p>
                             {cmd.subtitle && (
-                              <p className="text-[11px] text-ink-3 truncate">
+                              <p className="text-xs text-ink-3 truncate">
                                 {cmd.subtitle}
                               </p>
                             )}
@@ -518,7 +518,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
             </div>
 
             {/* Footer Hints */}
-            <div className="px-4 py-2.5 border-t border-line bg-sunken/60 flex items-center justify-between text-[11px] text-ink-3">
+            <div className="px-4 py-2.5 border-t border-line bg-sunken/60 flex items-center justify-between text-xs text-ink-3">
               <span>Use ↑↓ arrows to navigate · Enter to execute</span>
               <span className="font-semibold text-ink-2">⌘K / Ctrl+K</span>
             </div>

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useSyncExternalStore } from 'react';
 import { PREF_KEYS, getPrefRaw } from '../utils/preferencesStorage';
 
 /**
@@ -23,48 +23,61 @@ export function getPrefersReducedMotion(): boolean {
   return window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false;
 }
 
-/**
- * React hook that dynamically tracks whether reduced motion is preferred.
- * Updates immediately when system preferences or the DOM data-motion attribute changes.
- */
-export function useReducedMotion(): boolean {
-  const [reducedMotion, setReducedMotion] = useState(getPrefersReducedMotion);
+const listeners = new Set<() => void>();
+let observer: MutationObserver | null = null;
+let mediaQuery: MediaQueryList | null = null;
+let cachedSnapshot = false;
 
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
+function notify() {
+  const next = getPrefersReducedMotion();
+  if (next === cachedSnapshot) return;
+  cachedSnapshot = next;
+  listeners.forEach((listener) => listener());
+}
 
-    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+function subscribe(listener: () => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  if (listeners.size === 0) {
+    cachedSnapshot = getPrefersReducedMotion();
+    mediaQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)') ?? null;
+    mediaQuery?.addEventListener?.('change', notify);
 
-    const update = () => {
-      setReducedMotion(getPrefersReducedMotion());
-    };
-
-    // Listen to media query changes
-    mediaQuery.addEventListener?.('change', update);
-
-    // Observe documentElement for data-motion changes
-    const observer = new MutationObserver((mutations) => {
-      for (const mutation of mutations) {
-        if (mutation.type === 'attributes' && mutation.attributeName === 'data-motion') {
-          update();
-        }
-      }
-    });
-
+    observer = new MutationObserver(notify);
     observer.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ['data-motion'],
+      attributeFilter: ['data-motion', 'data-calm', 'data-perf'],
     });
 
-    // Custom event listener for manual dispatch if needed
-    window.addEventListener('dhanveda-motion-change', update);
+    window.addEventListener('dhanveda-motion-change', notify);
+  }
+  listeners.add(listener);
 
-    return () => {
-      mediaQuery.removeEventListener?.('change', update);
-      observer.disconnect();
-      window.removeEventListener('dhanveda-motion-change', update);
-    };
-  }, []);
+  return () => {
+    listeners.delete(listener);
+    if (listeners.size === 0) {
+      mediaQuery?.removeEventListener?.('change', notify);
+      mediaQuery = null;
+      if (observer) {
+        observer.disconnect();
+        observer = null;
+      }
+      window.removeEventListener('dhanveda-motion-change', notify);
+    }
+  };
+}
 
-  return reducedMotion;
+function getSnapshot(): boolean {
+  return listeners.size > 0 ? cachedSnapshot : getPrefersReducedMotion();
+}
+
+function getServerSnapshot(): boolean {
+  return false;
+}
+
+/**
+ * React hook that dynamically tracks whether reduced motion is preferred.
+ * Uses a single module-level MutationObserver and matchMedia listener.
+ */
+export function useReducedMotion(): boolean {
+  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }

@@ -13,7 +13,7 @@ import {
 import { AnimatePresence, m } from 'framer-motion';
 import { useShallow } from 'zustand/react/shallow';
 import { useFinanceStore } from '../../store/useFinanceStore';
-import { useMonthlyMetrics } from '../../store/hooks';
+import { usePeriodMetrics } from '../../store/hooks';
 import { AnimatedCurrency } from '../ui/AnimatedCurrency';
 import { SegmentedPill, type SegmentedPillOption } from '../ui/SegmentedPill';
 import { getCurrentMonthYear, getFinancialYearRange, type PeriodMode } from '../../utils/date';
@@ -64,7 +64,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       triggerSync: s.triggerSync,
     }))
   );
-  const { currentMonthIncome, currentMonthExpense } = useMonthlyMetrics();
+  const { income: periodIncome, expense: periodExpense, label: periodLabel } = usePeriodMetrics();
   const { monthName, year } = getCurrentMonthYear();
   const currentFy = getFinancialYearRange();
   const meta = VIEW_TITLES[currentView] || { title: 'DhanVeda', subtitle: '' };
@@ -76,7 +76,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     () => [
       { value: 'monthly', label: 'Monthly', title: `${monthName} ${year} (Monthly)` },
       { value: 'quarterly', label: 'Qtr', title: `Quarterly (${currentFy.label})` },
-      { value: 'fy', label: currentFy.label.replace('FY ', 'FY '), title: `${currentFy.label} (Apr–Mar)` },
+      { value: 'fy', label: currentFy.label, title: `${currentFy.label} (Apr–Mar)` },
     ],
     [monthName, year, currentFy.label]
   );
@@ -221,12 +221,15 @@ export const Navbar: React.FC<NavbarProps> = ({
           </button>
         ) : null}
 
-        {/* Month Flow Summary */}
-        <div className="hidden 2xl:flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-sunken border border-line text-xs font-numeric tabular-nums">
+        {/* Active Period Flow Summary */}
+        <div
+          title={periodLabel}
+          className="hidden 2xl:flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-sunken border border-line text-xs font-numeric tabular-nums"
+        >
           <span className="text-ink-3">
             In:{' '}
             <AnimatedCurrency
-              value={currentMonthIncome}
+              value={periodIncome}
               compact
               className="font-bold text-positive"
             />
@@ -237,7 +240,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <span className="text-ink-3">
             Out:{' '}
             <AnimatedCurrency
-              value={currentMonthExpense}
+              value={periodExpense}
               compact
               className="font-bold text-ink-1"
             />

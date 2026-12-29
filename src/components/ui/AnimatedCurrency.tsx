@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useMotionValue, useSpring } from 'framer-motion';
 import { formatINR } from '../../utils/currency';
 import { roundINR } from '../../utils/math';
@@ -11,6 +11,7 @@ export interface AnimatedCurrencyProps {
   className?: string;
   compact?: boolean;
   sign?: 'auto' | 'always' | 'never';
+  animate?: boolean;
 }
 
 function formatSignedINR(
@@ -30,16 +31,18 @@ function formatSignedINR(
 /**
  * Zero-rerender 120fps rolling INR (₹) currency display.
  * Driven by MotionValue + useSpring(SPRING_ROLL), mutating spanRef.textContent
- * directly inside the RAF frame loop. Snaps immediately under reduced-motion or lite-perf.
+ * directly inside the RAF frame loop. Snaps immediately when animate=false or
+ * under reduced-motion / lite-perf.
  */
 export const AnimatedCurrency: React.FC<AnimatedCurrencyProps> = React.memo(
-  ({ value, className = '', compact = false, sign = 'auto' }) => {
+  ({ value, className = '', compact = false, sign = 'auto', animate = true }) => {
     const safeValue = Number.isFinite(value) ? roundINR(value) : 0;
     const reduced = useReducedMotion();
     const isLite = useLitePerf();
-    const instant = reduced || isLite;
+    const instant = !animate || reduced || isLite;
 
     const spanRef = useRef<HTMLSpanElement | null>(null);
+    const [initialDisplay] = useState<string>(() => formatSignedINR(safeValue, compact, sign));
     const formatRef = useRef<(v: number) => string>((v) => formatSignedINR(v, compact, sign));
 
     useEffect(() => {
@@ -65,12 +68,14 @@ export const AnimatedCurrency: React.FC<AnimatedCurrencyProps> = React.memo(
         if (spanRef.current) {
           spanRef.current.textContent = formatSignedINR(safeValue, compact, sign);
         }
+      } else if (motionVal.get() === safeValue) {
+        if (spanRef.current) {
+          spanRef.current.textContent = formatSignedINR(safeValue, compact, sign);
+        }
       } else {
         motionVal.set(safeValue);
       }
     }, [safeValue, compact, sign, instant, motionVal, springVal]);
-
-    const initialDisplay = formatSignedINR(safeValue, compact, sign);
 
     return (
       <span

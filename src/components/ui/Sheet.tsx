@@ -6,6 +6,7 @@ import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { useLitePerf } from '../../hooks/useLitePerf';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { getOverlayZIndex, registerOverlay } from '../../utils/overlayStack';
 import { SPRING_FLUID } from '../../lib/motion-tokens';
 
@@ -34,6 +35,7 @@ export const Sheet: React.FC<SheetProps> = ({
 }) => {
   const reduced = useReducedMotion();
   const isLite = useLitePerf();
+  const isMobile = useMediaQuery('(max-width: 767px)');
   const instant = reduced || isLite;
 
   const [overlayId] = useState(() => `sheet-${++sheetOverlayCounter}`);
@@ -59,7 +61,7 @@ export const Sheet: React.FC<SheetProps> = ({
   const dragStartTimeRef = useRef<number>(0);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (typeof window === 'undefined' || window.innerWidth >= 768) return;
+    if (!isMobile) return;
     if ((e.target as HTMLElement).closest('button, a, input, select, textarea')) return;
     dragStartYRef.current = e.clientY;
     dragStartTimeRef.current = performance.now();
@@ -82,18 +84,11 @@ export const Sheet: React.FC<SheetProps> = ({
     dragStartYRef.current = null;
 
     if (rawDy >= DISMISS_DISTANCE_PX || (rawDy > 36 && velocity >= DISMISS_VELOCITY_PX_MS)) {
-      dragY.set(0);
       onClose();
     } else {
       animate(dragY, 0, instant ? { duration: 0 } : SPRING_FLUID);
     }
   };
-
-  useEffect(() => {
-    if (!isOpen) {
-      dragY.set(0);
-    }
-  }, [isOpen, dragY]);
 
   if (typeof document === 'undefined') return null;
 
@@ -106,10 +101,8 @@ export const Sheet: React.FC<SheetProps> = ({
     '4xl': 'max-w-4xl',
   }[maxWidth];
 
-  const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
-
   const content = (
-    <AnimatePresence>
+    <AnimatePresence onExitComplete={() => dragY.set(0)}>
       {isOpen && (
         <div
           key={overlayId}

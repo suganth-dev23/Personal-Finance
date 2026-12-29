@@ -88,29 +88,29 @@ export function useCashFlowRunway(
     let runwayMonths = 0;
     let status: RunwayStatus = 'healthy';
     let statusLabel = 'Healthy Runway';
-    let statusColor = 'text-emerald-600 dark:text-emerald-400';
+    let statusColor = 'text-positive';
 
     if (currentBalance < 0) {
       if (netMonthlyCashFlow > 0) {
         runwayMonths = Number((Math.abs(currentBalance) / netMonthlyCashFlow).toFixed(1));
         status = 'moderate';
         statusLabel = `Overdraft (~${runwayMonths}mo to clear)`;
-        statusColor = 'text-amber-600 dark:text-amber-400';
+        statusColor = 'text-warning';
       } else {
         runwayMonths = 0;
         status = 'critical';
         statusLabel = 'Overdraft (Deficit / Burn)';
-        statusColor = 'text-rose-600 dark:text-rose-400';
+        statusColor = 'text-negative';
       }
     } else if (averageMonthlyExpense === 0 && liquidBalance === 0) {
       status = 'moderate';
       statusLabel = 'No Activity';
-      statusColor = 'text-slate-500';
+      statusColor = 'text-ink-3';
       runwayMonths = 0;
     } else if (netMonthlyCashFlow >= 0) {
       status = 'sustainable';
       statusLabel = 'Cash-Flow Positive (+ Surplus)';
-      statusColor = 'text-emerald-600 dark:text-emerald-400';
+      statusColor = 'text-positive';
       runwayMonths = Infinity;
     } else {
       runwayMonths = monthlyBurnRate > 0 ? Number((liquidBalance / monthlyBurnRate).toFixed(1)) : 0;
@@ -118,19 +118,19 @@ export function useCashFlowRunway(
       if (runwayMonths >= 12) {
         status = 'abundant';
         statusLabel = 'Abundant Runway (12+ months)';
-        statusColor = 'text-teal-600 dark:text-teal-400';
+        statusColor = 'text-positive';
       } else if (runwayMonths >= 6) {
         status = 'healthy';
         statusLabel = 'Healthy Runway (6-12 months)';
-        statusColor = 'text-emerald-600 dark:text-emerald-400';
+        statusColor = 'text-positive';
       } else if (runwayMonths >= 3) {
         status = 'moderate';
         statusLabel = 'Moderate Runway (3-6 months)';
-        statusColor = 'text-amber-600 dark:text-amber-400';
+        statusColor = 'text-warning';
       } else {
         status = 'critical';
         statusLabel = 'Critical Runway (< 3 months)';
-        statusColor = 'text-rose-600 dark:text-rose-400';
+        statusColor = 'text-negative';
       }
     }
 

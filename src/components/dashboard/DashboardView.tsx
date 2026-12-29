@@ -20,7 +20,8 @@ import {
   usePeerBalances,
   useInvestmentMetrics,
   useEmergencyFundRunwayMonths,
-  useMonthlyMetrics,
+  usePeriodMetrics,
+  usePeriodCategorySpending,
   useCreditCardAlerts,
 } from '../../store/hooks';
 import { CreditCardAlertStrip } from '../accounts/CreditCardUtilizationBadge';
@@ -128,18 +129,23 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   } = useInvestmentMetrics();
   const emergencyFundRunwayMonths = useEmergencyFundRunwayMonths();
   const creditCardAlerts = useCreditCardAlerts();
+  const periodMetrics = usePeriodMetrics();
+  const periodCategorySpending = usePeriodCategorySpending();
   const {
-    currentMonthIncome,
-    currentMonthExpense,
-    currentMonthNet,
-    currentMonthSavingsRate,
-  } = useMonthlyMetrics();
+    income: periodIncome,
+    expense: periodExpense,
+    net: periodNet,
+    savingsRate: periodSavingsRate,
+    label: periodLabel,
+    shortLabel: periodShortLabel,
+    periodMode,
+  } = periodMetrics;
 
   const safeGainLoss = Number.isFinite(totalInvestmentGainLoss) ? totalInvestmentGainLoss : 0;
   const safeGainLossPct = Number.isFinite(totalInvestmentGainLossPct)
     ? totalInvestmentGainLossPct
     : 0;
-  const safeSavingsRate = Number.isFinite(currentMonthSavingsRate) ? currentMonthSavingsRate : 0;
+  const safeSavingsRate = Number.isFinite(periodSavingsRate) ? periodSavingsRate : 0;
   const safeRunwayMonths = useMemo(() => {
     if (Number.isFinite(emergencyFundRunwayMonths)) {
       return `${emergencyFundRunwayMonths.toFixed(1)} mos`;
@@ -261,14 +267,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   Total Net Worth
                 </span>
                 <span
-                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold font-numeric tabular-nums ${
-                    currentMonthNet >= 0
+                  className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-sunken border border-line text-ink-2"
+                >
+                  {periodLabel}
+                </span>
+                <span
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold font-numeric tabular-nums ${
+                    periodNet >= 0
                       ? 'bg-positive-tint text-positive'
                       : 'bg-negative-tint text-negative'
                   }`}
                 >
                   <TrendingUp className="w-3 h-3" />
-                  <AnimatedCurrency value={currentMonthNet} sign="always" compact />
+                  <AnimatedCurrency value={periodNet} sign="always" compact />
                 </span>
               </div>
 
@@ -331,26 +342,26 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               className="flex items-center justify-between gap-3"
             >
               <div className="min-w-0">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-3">
-                  Cashflow (Mo)
+                <p className="text-xs font-semibold uppercase tracking-wider text-ink-3">
+                  Cashflow ({periodShortLabel})
                 </p>
                 <div className="mt-1">
                   <AnimatedCurrency
-                    value={currentMonthNet}
+                    value={periodNet}
                     sign="always"
                     className={`text-xl font-extrabold ${
-                      currentMonthNet >= 0 ? 'text-positive' : 'text-negative'
+                      periodNet >= 0 ? 'text-positive' : 'text-negative'
                     }`}
                   />
                 </div>
-                <p className="text-[11px] text-ink-3 mt-0.5 truncate">
-                  <Money value={currentMonthIncome} size="xs" tone="positive" sign="always" compact /> in ·{' '}
-                  <Money value={currentMonthExpense} size="xs" tone="expense" compact /> out
+                <p className="text-xs text-ink-3 mt-0.5 truncate">
+                  <Money value={periodIncome} size="xs" tone="positive" sign="always" compact /> in ·{' '}
+                  <Money value={periodExpense} size="xs" tone="expense" compact /> out
                 </p>
               </div>
               <MiniSparkline
                 data={cashflowSpark}
-                color={currentMonthNet >= 0 ? 'var(--positive)' : 'var(--negative)'}
+                color={periodNet >= 0 ? 'var(--positive)' : 'var(--negative)'}
                 width={64}
                 height={26}
               />
@@ -364,14 +375,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               className="flex items-center justify-between gap-3"
             >
               <div className="min-w-0">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-3">
-                  Savings Rate
+                <p className="text-xs font-semibold uppercase tracking-wider text-ink-3">
+                  Savings Rate ({periodShortLabel})
                 </p>
                 <div className="mt-1 text-xl font-extrabold font-numeric tabular-nums text-ink-1">
                   {safeSavingsRate.toFixed(1)}%
                 </div>
-                <p className="text-[11px] text-ink-3 mt-0.5 truncate">
-                  {safeSavingsRate >= 25 ? 'Healthy cushion' : 'Target 25%+ monthly'}
+                <p className="text-xs text-ink-3 mt-0.5 truncate">
+                  {safeSavingsRate >= 25 ? `Healthy cushion · ${periodLabel}` : `Target 25%+ · ${periodLabel}`}
                 </p>
               </div>
               <MiniSparkline
@@ -390,13 +401,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               className="flex items-center justify-between gap-3"
             >
               <div className="min-w-0">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-3">
+                <p className="text-xs font-semibold uppercase tracking-wider text-ink-3">
                   Liquid Runway
                 </p>
                 <div className="mt-1 text-xl font-extrabold font-numeric tabular-nums text-ink-1">
                   {safeRunwayMonths}
                 </div>
-                <p className="text-[11px] text-ink-3 mt-0.5 truncate">
+                <p className="text-xs text-ink-3 mt-0.5 truncate">
                   <Money value={emergencyFund.currentSaved} size="xs" compact /> saved · {emergencyFund.targetMonths}m goal
                 </p>
               </div>
@@ -456,7 +467,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <CashflowCalendarHeatmap onOpenAddTx={onOpenAddTx} />
             <LazyInView minHeight={280} rootMargin="120px">
               <Suspense fallback={<Skeleton className="h-[280px] w-full rounded-2xl" />}>
-                <CategoryExpenseChart />
+                <CategoryExpenseChart
+                  periodMode={periodMode}
+                  periodLabel={periodLabel}
+                  periodExpense={periodExpense}
+                  periodCategories={periodCategorySpending}
+                />
               </Suspense>
             </LazyInView>
             <AIInsightsWidget />
@@ -523,7 +539,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     <h3 className="text-sm font-bold text-ink-1 leading-tight">
                       Deep Insights
                     </h3>
-                    <p className="text-[11px] text-ink-3">
+                    <p className="text-xs text-ink-3">
                       Calendar heatmap, category mix, health gauge, splits &amp; AI advisor
                     </p>
                   </div>
@@ -555,7 +571,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         </div>
                         <div className="lg:col-span-5">
                           <Suspense fallback={<Skeleton className="h-[340px] w-full rounded-2xl" />}>
-                            <CategoryExpenseChart />
+                            <CategoryExpenseChart
+                              periodMode={periodMode}
+                              periodLabel={periodLabel}
+                              periodExpense={periodExpense}
+                              periodCategories={periodCategorySpending}
+                            />
                           </Suspense>
                         </div>
                       </div>

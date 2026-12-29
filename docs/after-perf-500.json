@@ -1,47 +1,54 @@
 {
  "n": 500,
  "cpu": 6,
- "url": "http://127.0.0.1:4182/",
+ "url": "http://127.0.0.1:4173/",
  "seeded": 500,
- "cold_load_to_content_s": 4.55,
- "cold_blocked_ms": 2662,
- "fcp_ms": 1548,
- "first_load_transfer_kB": 1494,
+ "cold_load_to_content_s": 1.16,
+ "cold_blocked_ms": 817,
+ "fcp_ms": 916,
+ "first_load_transfer_kB": 879,
  "open_transactions": {
-  "found": false,
-  "first_paint_ms": 491,
-  "blocked_ms": 0
+  "found": true,
+  "first_paint_ms": 268,
+  "blocked_ms": 174
  },
  "transactions_dom": {
-  "nodes": 41,
-  "rowsLike": 0
+  "nodes": 872,
+  "rowsLike": 6
  },
+ "rows_reached": 320,
  "scroll": {
-  "p50": 16,
-  "p95": 28,
-  "worst": 34,
-  "over33": 1,
-  "over100": 0
+  "p50": 90,
+  "p95": 113,
+  "worst": 121,
+  "over33": 80,
+  "over100": 13,
+  "rows_reached": 320
+ },
+ "search_6_chars": {
+  "typing_wall_s": 0.58,
+  "blocked_ms": 63,
+  "worst_task_ms": 113
  },
  "delete_one_transaction": {
-  "clicked": false,
+  "clicked": true,
   "idb_puts": 0,
   "idb_deletes": 0,
   "idb_store_clears": 0,
-  "blocked_ms": 0
+  "blocked_ms": 4
  },
  "leave_transactions_to_budgets": {
-  "found": false,
-  "first_paint_ms": 473,
-  "blocked_ms": 0
+  "found": true,
+  "first_paint_ms": 1122,
+  "blocked_ms": 437
  },
  "back_home": {
-  "found": false,
-  "first_paint_ms": 441,
-  "blocked_ms": 0
+  "found": true,
+  "first_paint_ms": 640,
+  "blocked_ms": 494
  },
  "end_state": {
-  "dom_nodes": 5388,
-  "js_heap_MB": 13.5
+  "dom_nodes": 2195,
+  "js_heap_MB": 7.7
  }
 }

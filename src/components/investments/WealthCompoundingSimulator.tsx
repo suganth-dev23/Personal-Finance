@@ -429,7 +429,7 @@ export const WealthCompoundingSimulator: React.FC<WealthCompoundingSimulatorProp
               return (
                 <div
                   key={asset.key}
-                  className={`p-3.5 rounded-xl border hover:-translate-y-0.5 transition-all duration-150 ${
+                  className={`p-3.5 rounded-xl border hover:-translate-y-0.5 transition-transform duration-150 ${
                     isHighlight
                       ? 'border-primary/50 bg-primary-tint/35'
                       : 'border-line bg-sunken/70'

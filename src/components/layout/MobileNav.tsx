@@ -58,7 +58,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({ onOpenMore, onOpenAddTx })
         >
           <Icon className="w-5 h-5" />
         </m.span>
-        <span className="text-[11px] mt-0.5 tracking-tight font-semibold">{label}</span>
+        <span className="text-xs mt-0.5 tracking-tight font-semibold">{label}</span>
       </m.button>
     );
   };
@@ -98,7 +98,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({ onOpenMore, onOpenAddTx })
         className="flex-1 flex flex-col items-center justify-center py-1.5 min-h-[48px] rounded-2xl text-ink-3 font-medium hover:text-ink-1 transition-colors duration-150"
       >
         <MoreHorizontal className="w-5 h-5" />
-        <span className="text-[11px] mt-0.5 tracking-tight font-semibold">More</span>
+        <span className="text-xs mt-0.5 tracking-tight font-semibold">More</span>
       </m.button>
     </nav>
   );

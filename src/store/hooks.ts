@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useFinanceStore } from './useFinanceStore';
+import { getCurrentMonthYear } from '../utils/date';
 import {
   computeAccountBalances,
   computeLiquidBalance,
@@ -7,11 +8,13 @@ import {
   type ComputedAccountBalance,
 } from '../utils/accountHelpers';
 import {
+  computeCategorySpendingForPeriod,
   computeCategorySpendingThisMonth,
   computeEmergencyRunwayMonths,
   computeInvestmentMetrics,
   computeMonthlyMetrics,
   computePeerBalances,
+  computePeriodMetrics,
   computeRecurringMetrics,
   computeTotalBalance,
 } from './selectors';
@@ -44,6 +47,28 @@ export function useMonthlyMetrics() {
   const transactions = useFinanceStore((s) => s.transactions);
   const byMonth = useFinanceStore((s) => s.byMonth);
   return useMemo(() => computeMonthlyMetrics(transactions, byMonth), [transactions, byMonth]);
+}
+
+export function usePeriodMetrics(selectedMonth?: string) {
+  const transactions = useFinanceStore((s) => s.transactions);
+  const periodMode = useFinanceStore((s) => s.periodMode);
+  const monthKey = selectedMonth ?? getCurrentMonthYear().key;
+  return useMemo(
+    () => computePeriodMetrics(transactions, monthKey, periodMode),
+    [transactions, monthKey, periodMode]
+  );
+}
+
+export function usePeriodCategorySpending(selectedMonth?: string) {
+  const transactions = useFinanceStore((s) => s.transactions);
+  const categories = useFinanceStore((s) => s.categories);
+  const budgets = useFinanceStore((s) => s.budgets);
+  const periodMode = useFinanceStore((s) => s.periodMode);
+  const monthKey = selectedMonth ?? getCurrentMonthYear().key;
+  return useMemo(
+    () => computeCategorySpendingForPeriod(transactions, categories, monthKey, periodMode, budgets),
+    [transactions, categories, monthKey, periodMode, budgets]
+  );
 }
 
 export function useInvestmentMetrics() {

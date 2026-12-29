@@ -9,7 +9,8 @@ import { useShallow } from 'zustand/react/shallow';
 import { useFinanceStore } from '../../store/useFinanceStore';
 import { useCategorySpendingThisMonth, useMonthlyMetrics } from '../../store/hooks';
 import { formatINR, formatCompactINR } from '../../utils/currency';
-import { formatMonth, getCurrentMonthYear, getPreviousMonthKey } from '../../utils/date';
+import { formatMonth, getCurrentMonthYear, getPreviousMonthKey, type PeriodMode } from '../../utils/date';
+import type { CategorySpendingItem } from '../../store/selectors';
 import { AnimatedCurrency } from '../ui/AnimatedCurrency';
 import { Money } from '../ui/Money';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
@@ -86,7 +87,19 @@ const CategoryTooltip: React.FC<CategoryTooltipProps> = ({ active, payload, tota
   return null;
 };
 
-export const CategoryExpenseChart: React.FC = () => {
+export interface CategoryExpenseChartProps {
+  periodMode?: PeriodMode;
+  periodLabel?: string;
+  periodExpense?: number;
+  periodCategories?: CategorySpendingItem[];
+}
+
+export const CategoryExpenseChart: React.FC<CategoryExpenseChartProps> = ({
+  periodMode = 'monthly',
+  periodLabel,
+  periodExpense,
+  periodCategories,
+}) => {
   const { transactions, categories, budgets } = useFinanceStore(
     useShallow((s) => ({
       transactions: s.transactions,
@@ -100,6 +113,7 @@ export const CategoryExpenseChart: React.FC = () => {
 
   const currentMonthKey = useMemo(() => getCurrentMonthYear().key, []);
   const lastMonthKey = useMemo(() => getPreviousMonthKey(), []);
+  const isPeriodOverride = periodMode !== 'monthly' && Array.isArray(periodCategories);
 
   const availableMonths = useMemo(() => {
     const monthSet = new Set<string>();
@@ -118,8 +132,21 @@ export const CategoryExpenseChart: React.FC = () => {
   const [selectedMonthKey, setSelectedMonthKey] = useState<string>(currentMonthKey);
   const [hoveredCategoryName, setHoveredCategoryName] = useState<string | null>(null);
 
-  // Calculate category spending and total for selectedMonthKey
+  // Calculate category spending and total for active period or selectedMonthKey
   const { activeMonthExpense, expenseCategories } = useMemo(() => {
+    if (isPeriodOverride) {
+      const safeList = (periodCategories ?? [])
+        .filter(c => Number.isFinite(c.spent) && c.spent > 0)
+        .sort((a, b) => b.spent - a.spent);
+      const safeExpense = Number.isFinite(periodExpense) && (periodExpense ?? 0) > 0
+        ? (periodExpense as number)
+        : safeList.reduce((sum, c) => sum + c.spent, 0);
+      return {
+        activeMonthExpense: safeExpense,
+        expenseCategories: safeList,
+      };
+    }
+
     if (selectedMonthKey === currentMonthKey) {
       const safeSpending = Array.isArray(categorySpendingThisMonth) ? categorySpendingThisMonth : [];
       const safeExpense = Number.isFinite(currentMonthExpense) && currentMonthExpense > 0 ? currentMonthExpense : 0;
@@ -133,7 +160,7 @@ export const CategoryExpenseChart: React.FC = () => {
     }
 
     const monthTxs = (transactions || []).filter(
-      t => t.date && t.date.startsWith(selectedMonthKey) && t.type === 'debit'
+      t => t.date && t.date.startsWith(selectedMonthKey) && t.type === 'debit' && t.kind !== 'transfer'
     );
     const totalExp = monthTxs.reduce(
       (sum, t) => sum + (Number.isFinite(t.amount) ? t.amount : 0),
@@ -170,6 +197,9 @@ export const CategoryExpenseChart: React.FC = () => {
       expenseCategories: list,
     };
   }, [
+    isPeriodOverride,
+    periodCategories,
+    periodExpense,
     selectedMonthKey,
     currentMonthKey,
     categorySpendingThisMonth,
@@ -196,7 +226,7 @@ export const CategoryExpenseChart: React.FC = () => {
 
   // Month-over-Month comparison
   const momComparison = useMemo(() => {
-    if (selectedMonthKey !== lastMonthKey) return null;
+    if (isPeriodOverride || selectedMonthKey !== lastMonthKey) return null;
     const diff = currentMonthExpense - activeMonthExpense;
     const pctDiff = activeMonthExpense > 0 ? (Math.abs(diff) / activeMonthExpense) * 100 : 0;
     return {
@@ -204,7 +234,7 @@ export const CategoryExpenseChart: React.FC = () => {
       pctDiff,
       isLowerThisMonth: diff < 0,
     };
-  }, [selectedMonthKey, lastMonthKey, currentMonthExpense, activeMonthExpense]);
+  }, [isPeriodOverride, selectedMonthKey, lastMonthKey, currentMonthExpense, activeMonthExpense]);
 
   const isCurrentMonth = selectedMonthKey === currentMonthKey;
   const isLastMonth = selectedMonthKey === lastMonthKey;
@@ -224,50 +254,59 @@ export const CategoryExpenseChart: React.FC = () => {
             <h3 className="text-base font-bold text-ink-1">
               Spending by category
             </h3>
-            {isLastMonth && (
+            {isPeriodOverride && periodLabel && (
+              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-primary-tint text-primary border border-primary/25 animate-scale-in">
+                {periodLabel}
+              </span>
+            )}
+            {!isPeriodOverride && isLastMonth && (
               <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-primary-tint text-primary border border-primary/25 animate-scale-in">
                 Last Month
               </span>
             )}
-            {!isCurrentMonth && !isLastMonth && (
+            {!isPeriodOverride && !isCurrentMonth && !isLastMonth && (
               <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-primary-tint text-primary border border-primary/20 animate-scale-in">
                 {formatMonth(selectedMonthKey, { shortYear: true })}
               </span>
             )}
           </div>
           <p className="text-xs text-ink-3 mt-0.5">
-            {monthLabel} debits breakdown · {formatMonth(selectedMonthKey)}
+            {isPeriodOverride
+              ? `Debits breakdown · ${periodLabel ?? periodMode.toUpperCase()}`
+              : `${monthLabel} debits breakdown · ${formatMonth(selectedMonthKey)}`}
           </p>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap sm:justify-end">
           {/* Quick Month Toggle Controls */}
-          <div className="inline-flex items-center p-0.5 bg-sunken rounded-xl border border-line text-xs shrink-0">
-            <button
-              type="button"
-              onClick={() => setSelectedMonthKey(currentMonthKey)}
-              className={`press px-2.5 py-1 rounded-lg font-semibold transition-all cursor-pointer ${
-                isCurrentMonth
-                  ? 'bg-surface text-primary shadow-xs font-bold'
-                  : 'text-ink-3 hover:text-ink-1'
-              }`}
-            >
-              This Month
-            </button>
-            <button
-              type="button"
-              onClick={() => setSelectedMonthKey(lastMonthKey)}
-              className={`press px-2.5 py-1 rounded-lg font-semibold transition-all cursor-pointer ${
-                isLastMonth
-                  ? 'bg-surface text-primary shadow-xs font-bold'
-                  : 'text-ink-3 hover:text-ink-1'
-              }`}
-            >
-              Last Month
-            </button>
-          </div>
+          {!isPeriodOverride && (
+            <div className="inline-flex items-center p-0.5 bg-sunken rounded-xl border border-line text-xs shrink-0">
+              <button
+                type="button"
+                onClick={() => setSelectedMonthKey(currentMonthKey)}
+                className={`press px-2.5 py-1 rounded-lg font-semibold transition-[transform,background-color,color] cursor-pointer ${
+                  isCurrentMonth
+                    ? 'bg-surface text-primary shadow-xs font-bold'
+                    : 'text-ink-3 hover:text-ink-1'
+                }`}
+              >
+                This Month
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedMonthKey(lastMonthKey)}
+                className={`press px-2.5 py-1 rounded-lg font-semibold transition-[transform,background-color,color] cursor-pointer ${
+                  isLastMonth
+                    ? 'bg-surface text-primary shadow-xs font-bold'
+                    : 'text-ink-3 hover:text-ink-1'
+                }`}
+              >
+                Last Month
+              </button>
+            </div>
+          )}
 
-          {availableMonths.length > 2 && (
+          {!isPeriodOverride && availableMonths.length > 2 && (
             <div className="relative inline-block max-w-[120px] shrink-0">
               <select
                 value={selectedMonthKey}
@@ -316,8 +355,10 @@ export const CategoryExpenseChart: React.FC = () => {
 
       {expenseCategories.length === 0 ? (
         <div className="flex-1 flex flex-col items-center justify-center text-center p-6 text-ink-3">
-          <p className="text-xs">No expenses logged for {formatMonth(selectedMonthKey)}.</p>
-          {!isCurrentMonth && (
+          <p className="text-xs">
+            No expenses logged for {isPeriodOverride ? (periodLabel ?? periodMode.toUpperCase()) : formatMonth(selectedMonthKey)}.
+          </p>
+          {!isPeriodOverride && !isCurrentMonth && (
             <button
               type="button"
               onClick={() => setSelectedMonthKey(currentMonthKey)}
@@ -362,7 +403,7 @@ export const CategoryExpenseChart: React.FC = () => {
                       hoveredCategoryName !== entry.category;
                     return (
                       <Cell
-                        key={`cell-${selectedMonthKey}-${entry.category}`}
+                        key={`cell-${isPeriodOverride ? periodMode : selectedMonthKey}-${entry.category}`}
                         fill={fillColor}
                         fillOpacity={isDimmed ? 0.38 : 1}
                       />
@@ -382,10 +423,13 @@ export const CategoryExpenseChart: React.FC = () => {
                 </span>
                 <span className="font-numeric tabular-nums text-sm sm:text-base font-bold text-ink-1 tracking-tight">
                   {hoveredItem ? (
-                    formatCompactINR(hoveredItem.spent)
+                    <span data-money="true">{formatCompactINR(hoveredItem.spent)}</span>
                   ) : (
-                    <AnimatedCurrency key={selectedMonthKey}
-                      value={activeMonthExpense} compact />
+                    <AnimatedCurrency
+                      key={isPeriodOverride ? periodMode : selectedMonthKey}
+                      value={activeMonthExpense}
+                      compact
+                    />
                   )}
                 </span>
                 {hoveredItem && activeMonthExpense > 0 && (
@@ -408,7 +452,7 @@ export const CategoryExpenseChart: React.FC = () => {
                   key={cat.category}
                   onMouseEnter={() => setHoveredCategoryName(cat.category)}
                   onMouseLeave={() => setHoveredCategoryName(null)}
-                  className={`flex items-center justify-between text-xs px-2 py-1 rounded-lg transition-all duration-200 cursor-pointer ${
+                  className={`flex items-center justify-between text-xs px-2 py-1 rounded-lg transition-[transform,background-color,color] duration-200 cursor-pointer ${
                     isHighlighted
                       ? 'bg-sunken font-semibold translate-x-0.5'
                       : 'hover:bg-sunken/60 hover:translate-x-0.5'

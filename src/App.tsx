@@ -185,10 +185,10 @@ const MainContent: React.FC = () => {
           {unreadableRecordCount > 0 && !isUnreadableBannerDismissed && (
             <div
               role="alert"
-              className="mb-6 p-4 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-ink-1 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 animate-slide-up"
+              className="mb-6 p-4 rounded-2xl bg-warning-tint border border-warning/30 text-ink-1 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 animate-slide-up"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <div className="p-2 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-400 shrink-0">
+                <div className="p-2 rounded-xl bg-warning/20 text-warning shrink-0">
                   <AlertTriangle className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">
@@ -204,7 +204,7 @@ const MainContent: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => exportRawIndexedDBData()}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-warning hover:opacity-90 text-surface text-xs font-semibold shadow-xs transition-opacity cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" />
                   Export raw data
@@ -270,10 +270,10 @@ const MainContent: React.FC = () => {
           {saveError && (
             <div
               role="alert"
-              className="mb-6 p-4 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-ink-1 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 animate-slide-up"
+              className="mb-6 p-4 rounded-2xl bg-negative-tint border border-negative/30 text-ink-1 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 animate-slide-up"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <div className="p-2 rounded-xl bg-rose-500/20 text-rose-600 dark:text-rose-400 shrink-0">
+                <div className="p-2 rounded-xl bg-negative/20 text-negative shrink-0">
                   <AlertTriangle className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">
@@ -289,7 +289,7 @@ const MainContent: React.FC = () => {
                 <button
                   type="button"
                   onClick={retrySave}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-negative hover:opacity-90 text-surface text-xs font-semibold shadow-xs transition-opacity cursor-pointer"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
                   Retry

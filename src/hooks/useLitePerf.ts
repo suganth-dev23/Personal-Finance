@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useSyncExternalStore } from 'react';
 import { PREF_KEYS, getPrefRaw } from '../utils/preferencesStorage';
 
 export function getIsLitePerf(): boolean {
@@ -15,20 +15,45 @@ export function getIsLitePerf(): boolean {
   return Boolean(isLowEnd);
 }
 
-export function useLitePerf(): boolean {
-  const [isLite, setIsLite] = useState(getIsLitePerf);
+const listeners = new Set<() => void>();
+let observer: MutationObserver | null = null;
+let cachedSnapshot = false;
 
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const observer = new MutationObserver(() => {
-      setIsLite(getIsLitePerf());
-    });
+function notify() {
+  const next = getIsLitePerf();
+  if (next === cachedSnapshot) return;
+  cachedSnapshot = next;
+  listeners.forEach((listener) => listener());
+}
+
+function subscribe(listener: () => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  if (listeners.size === 0) {
+    cachedSnapshot = getIsLitePerf();
+    observer = new MutationObserver(notify);
     observer.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ['data-perf'],
     });
-    return () => observer.disconnect();
-  }, []);
+  }
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+    if (listeners.size === 0 && observer) {
+      observer.disconnect();
+      observer = null;
+    }
+  };
+}
 
-  return isLite;
+function getSnapshot(): boolean {
+  return listeners.size > 0 ? cachedSnapshot : getIsLitePerf();
+}
+
+function getServerSnapshot(): boolean {
+  return false;
+}
+
+export function useLitePerf(): boolean {
+  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }
