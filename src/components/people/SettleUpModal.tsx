@@ -194,11 +194,11 @@ const SettleUpForm: React.FC<SettleUpFormProps> = ({
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
         {suggestedAmount > 0 && !initialSettlement && (
-          <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-xl text-xs flex items-center justify-between">
-            <span className="text-emerald-800 dark:text-emerald-300 font-medium">
+          <div className="p-3 bg-positive-tint border border-positive/30 rounded-xl text-xs flex items-center justify-between">
+            <span className="text-positive font-medium">
               Current Open Balance:
             </span>
-            <span className="font-extrabold text-emerald-700 dark:text-emerald-400 inline-flex items-center gap-1">
+            <span className="font-extrabold text-positive inline-flex items-center gap-1">
               <Money value={suggestedAmount} size="sm" tone={contactNet > 0 ? 'positive' : 'neutral'} />
               <span>({contactNet > 0 ? 'They owe you' : 'You owe them'})</span>
             </span>
@@ -216,7 +216,7 @@ const SettleUpForm: React.FC<SettleUpFormProps> = ({
               onClick={() => setDirection('they_owe_me')}
               className={`py-2 px-3 rounded-lg transition-colors ${
                 direction === 'they_owe_me'
-                  ? 'bg-emerald-600 text-white shadow-xs'
+                  ? 'bg-positive text-surface shadow-xs'
                   : 'text-ink-2 hover:bg-surface'
               }`}
             >
@@ -227,7 +227,7 @@ const SettleUpForm: React.FC<SettleUpFormProps> = ({
               onClick={() => setDirection('i_owe_them')}
               className={`py-2 px-3 rounded-lg transition-colors ${
                 direction === 'i_owe_them'
-                  ? 'bg-rose-500 text-white shadow-xs'
+                  ? 'bg-negative text-surface shadow-xs'
                   : 'text-ink-2 hover:bg-surface'
               }`}
             >
@@ -326,7 +326,7 @@ const SettleUpForm: React.FC<SettleUpFormProps> = ({
             </button>
 
             {selectedTxId && (
-              <span className="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 text-xs font-bold">
+              <span className="px-2 py-0.5 rounded-lg bg-positive-tint text-positive text-xs font-bold">
                 1 Linked
               </span>
             )}
@@ -336,9 +336,9 @@ const SettleUpForm: React.FC<SettleUpFormProps> = ({
             <div className="mt-3 p-3.5 bg-sunken rounded-2xl border border-line space-y-3">
               {selectedTransaction ? (
                 /* Selected Linked Transaction Card */
-                <div className="p-3 rounded-xl bg-surface border border-emerald-500/40 shadow-xs flex items-center justify-between gap-3">
+                <div className="p-3 rounded-xl bg-surface border border-positive/40 shadow-xs flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-7 h-7 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 flex items-center justify-center flex-shrink-0">
+                    <div className="w-7 h-7 rounded-xl bg-positive-tint text-positive flex items-center justify-center flex-shrink-0">
                       <Check className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
@@ -355,7 +355,7 @@ const SettleUpForm: React.FC<SettleUpFormProps> = ({
                   <button
                     type="button"
                     onClick={() => setSelectedTxId(null)}
-                    className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-sunken text-ink-2 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-bold transition-colors"
+                    className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-sunken text-ink-2 hover:text-negative hover:bg-negative-tint text-xs font-bold transition-colors"
                   >
                     <Unlink className="w-3 h-3" />
                     <span>Unlink</span>
@@ -391,7 +391,7 @@ const SettleUpForm: React.FC<SettleUpFormProps> = ({
                             onClick={() => handleSelectTransaction(tx)}
                             className={`p-2 rounded-xl border transition-colors cursor-pointer flex items-center justify-between gap-2 text-xs ${
                               isExactAmount
-                                ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-800'
+                                ? 'bg-positive-tint border-positive/40'
                                 : 'bg-surface border-line hover:border-line'
                             }`}
                           >
@@ -401,7 +401,7 @@ const SettleUpForm: React.FC<SettleUpFormProps> = ({
                                   {tx.description}
                                 </span>
                                 {isExactAmount && (
-                                  <span className="px-1.5 py-0.2 rounded text-xs font-extrabold bg-emerald-600 text-white">
+                                  <span className="px-1.5 py-0.2 rounded text-xs font-extrabold bg-positive text-surface">
                                     Exact match
                                   </span>
                                 )}

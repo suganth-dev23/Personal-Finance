@@ -145,7 +145,7 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({ isOpen, onClos
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && (
-          <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl flex items-center gap-2 text-xs text-rose-600 dark:text-rose-400 font-semibold">
+          <div className="p-3 bg-negative-tint border border-negative/30 rounded-xl flex items-center gap-2 text-xs text-negative font-semibold">
             <AlertCircle className="w-4 h-4 flex-shrink-0" />
             <span>{error}</span>
           </div>

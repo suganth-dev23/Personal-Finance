@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Sparkles, Star, CheckCircle2 } from 'lucide-react';
+import { AnimatePresence, m } from 'framer-motion';
 import { useShallow } from 'zustand/react/shallow';
 import { useFinanceStore } from '../../store/useFinanceStore';
 import { Badge, BadgeTier } from '../../types/finance';
@@ -8,34 +9,37 @@ import { IconRenderer } from '../common/IconRenderer';
 import { dualSideCannons } from '../../utils/confetti';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
+import { SPRING_BOUNCY, SPRING_MICRO } from '../../lib/motion-tokens';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { useLitePerf } from '../../hooks/useLitePerf';
 
 const TIER_CONFIG: Record<BadgeTier, { label: string; border: string; bg: string; text: string; glow: string }> = {
  bronze: {
  label: 'Bronze Achievement',
- border: 'border-amber-700/40',
- bg: 'bg-amber-900/10 text-amber-700 dark:text-amber-400',
- text: 'text-amber-700 dark:text-amber-400',
+ border: 'border-warning/40',
+ bg: 'bg-warning-tint text-warning',
+ text: 'text-warning',
  glow: 'rgba(180, 83, 9, 0.25)',
  },
  silver: {
  label: 'Silver Achievement',
- border: 'border-slate-300 dark:border-slate-600',
- bg: 'bg-slate-100 dark:bg-slate-800 text-ink-2',
+ border: 'border-line-input',
+ bg: 'bg-sunken text-ink-2',
  text: 'text-ink-2',
  glow: 'rgba(148, 163, 184, 0.25)',
  },
  gold: {
  label: 'Gold Achievement',
- border: 'border-amber-400 dark:border-reward',
- bg: 'bg-amber-500/15 text-amber-700 dark:text-reward',
- text: 'text-amber-700 dark:text-reward',
+ border: 'border-reward',
+ bg: 'bg-reward-tint text-reward',
+ text: 'text-reward',
  glow: 'rgba(245, 183, 66, 0.35)',
  },
  diamond: {
  label: 'Diamond Achievement',
- border: 'border-cyan-400 dark:border-cyan-300',
- bg: 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-300',
- text: 'text-cyan-600 dark:text-cyan-300',
+ border: 'border-primary',
+ bg: 'bg-primary-tint text-primary',
+ text: 'text-primary',
  glow: 'rgba(56, 189, 248, 0.35)',
  },
 };
@@ -45,6 +49,10 @@ export interface BadgePopupProps {
 }
 
 export const BadgePopup: React.FC<BadgePopupProps> = ({ initialQueue = [] }) => {
+ const reduced = useReducedMotion();
+ const isLite = useLitePerf();
+ const snap = reduced || isLite;
+
  const { subscribeFinanceEvent, setCurrentView } = useFinanceStore(
  useShallow((s) => ({
  subscribeFinanceEvent: s.subscribeFinanceEvent,
@@ -52,9 +60,7 @@ export const BadgePopup: React.FC<BadgePopupProps> = ({ initialQueue = [] }) => 
  }))
  );
  const [badgeQueue, setBadgeQueue] = useState<Badge[]>(() => initialQueue);
- const [isExiting, setIsExiting] = useState(false);
  const autoDismissTimerRef = useRef<NodeJS.Timeout | null>(null);
- const dismissTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
  const currentBadge = badgeQueue[0] || null;
 
@@ -78,12 +84,7 @@ export const BadgePopup: React.FC<BadgePopupProps> = ({ initialQueue = [] }) => 
       clearTimeout(autoDismissTimerRef.current);
       autoDismissTimerRef.current = null;
     }
-    setIsExiting(true);
-    if (dismissTimeoutRef.current) clearTimeout(dismissTimeoutRef.current);
-    dismissTimeoutRef.current = setTimeout(() => {
-      setBadgeQueue(prev => prev.slice(1));
-      setIsExiting(false);
-    }, 180);
+    setBadgeQueue(prev => prev.slice(1));
   }, []);
 
   // Handle celebration for active badge
@@ -105,7 +106,6 @@ export const BadgePopup: React.FC<BadgePopupProps> = ({ initialQueue = [] }) => 
   useEffect(() => {
     return () => {
       if (autoDismissTimerRef.current) clearTimeout(autoDismissTimerRef.current);
-      if (dismissTimeoutRef.current) clearTimeout(dismissTimeoutRef.current);
     };
   }, []);
 
@@ -115,19 +115,22 @@ export const BadgePopup: React.FC<BadgePopupProps> = ({ initialQueue = [] }) => 
  }, [handleDismiss, setCurrentView]);
 
  const focusTrapRef = useFocusTrap<HTMLDivElement>({
- isActive: Boolean(currentBadge && !isExiting),
+ isActive: Boolean(currentBadge),
  onEscape: handleDismiss,
  });
 
- if (!currentBadge || typeof document === 'undefined') {
+ if (typeof document === 'undefined') {
  return null;
  }
 
- const tier = currentBadge.tier || 'bronze';
+ const tier = currentBadge?.tier || 'bronze';
  const config = TIER_CONFIG[tier];
 
  return createPortal(
+ <AnimatePresence>
+ {currentBadge && (
  <div
+ key={currentBadge.id}
  ref={focusTrapRef}
  role="dialog"
  aria-modal="true"
@@ -136,20 +139,22 @@ export const BadgePopup: React.FC<BadgePopupProps> = ({ initialQueue = [] }) => 
  className="fixed inset-0 z-50 flex items-center justify-center p-4"
  >
  {/* Backdrop */}
- <div
- className={`fixed inset-0 bg-black/60 transition-opacity duration-200 ${
- isExiting ? 'opacity-0' : 'animate-fade-in opacity-100'
- }`}
+ <m.div
+ className="fixed inset-0 bg-black/60"
+ initial={snap ? { opacity: 1 } : { opacity: 0 }}
+ animate={{ opacity: 1 }}
+ exit={{ opacity: 0 }}
+ transition={{ duration: snap ? 0 : 0.18 }}
  onClick={handleDismiss}
  />
 
  {/* Celebratory Modal Card */}
- <div
- className={`relative z-10 max-w-md w-full rounded-2xl bg-surface border-2 ${config.border} p-7 text-center shadow-2xl overflow-hidden transition-[transform,opacity] duration-200 transform will-change-transform-opacity ${
- isExiting
- ? 'opacity-0 scale-95 translate-y-2'
- : 'animate-badge-unlock'
- }`}
+ <m.div
+ className={`relative z-10 max-w-md w-full rounded-2xl surface-glass border-2 ${config.border} p-7 text-center overflow-hidden`}
+ initial={snap ? { opacity: 1, scale: 1, y: 0 } : { opacity: 0, scale: 0.88, y: 18 }}
+ animate={{ opacity: 1, scale: 1, y: 0 }}
+ exit={snap ? { opacity: 0 } : { opacity: 0, scale: 0.94, y: 10 }}
+ transition={snap ? { duration: 0 } : SPRING_BOUNCY}
  style={{
  boxShadow: `0 20px 50px -10px ${config.glow}`,
  }}
@@ -164,7 +169,7 @@ export const BadgePopup: React.FC<BadgePopupProps> = ({ initialQueue = [] }) => 
  <button
  onClick={handleDismiss}
  aria-label="Close notification"
- className="absolute top-4 right-4 p-2 rounded-xl text-ink-3 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-sunken transition-colors press"
+ className="absolute top-4 right-4 p-2 rounded-xl text-ink-3 hover:text-ink-1 hover:bg-sunken transition-colors press cursor-pointer"
  >
  <X className="w-5 h-5" />
  </button>
@@ -174,25 +179,33 @@ export const BadgePopup: React.FC<BadgePopupProps> = ({ initialQueue = [] }) => 
  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider mb-5 border border-current shadow-xs"
  style={{ backgroundColor: `${config.glow}`, color: 'inherit' }}
  >
- <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+ <Sparkles className="w-3.5 h-3.5 text-reward" />
  <span className={config.text}>{config.label}</span>
  </div>
 
  {/* Center Badge Icon Container */}
  <div className="relative mx-auto w-24 h-24 mb-5 flex items-center justify-center">
  {/* Animated concentric rings */}
- <div className="absolute inset-0 rounded-2xl border border-dashed border-amber-400/40 animate-spin-slow pointer-events-none" />
- <div
- className={`w-20 h-20 rounded-2xl flex items-center justify-center shadow-lg ${config.bg} border ${config.border} animate-badge-icon-pop`}
+ <div className="absolute inset-0 rounded-2xl border border-dashed border-reward/40 animate-spin-slow pointer-events-none" />
+ <m.div
+ className={`w-20 h-20 rounded-2xl flex items-center justify-center shadow-lg ${config.bg} border ${config.border}`}
+ initial={snap ? { scale: 1, rotate: 0 } : { scale: 0.45, rotate: -12 }}
+ animate={{ scale: 1, rotate: 0 }}
+ transition={snap ? { duration: 0 } : { ...SPRING_BOUNCY, delay: 0.06 }}
  >
  <IconRenderer
  name={currentBadge.icon || 'Award'}
  className={`w-10 h-10 ${config.text}`}
  />
- </div>
- <div className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-md animate-scale-in">
+ </m.div>
+ <m.div
+ className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-positive text-surface flex items-center justify-center shadow-md"
+ initial={snap ? { scale: 1 } : { scale: 0 }}
+ animate={{ scale: 1 }}
+ transition={snap ? { duration: 0 } : { ...SPRING_MICRO, delay: 0.16 }}
+ >
  <CheckCircle2 className="w-4 h-4" />
- </div>
+ </m.div>
  </div>
 
  {/* Badge Title & XP */}
@@ -204,8 +217,8 @@ export const BadgePopup: React.FC<BadgePopupProps> = ({ initialQueue = [] }) => 
  </p>
 
  {/* XP Award Pill */}
- <div className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-amber-500/10 text-amber-700 dark:text-reward border border-amber-500/25 mb-6">
- <Star className="w-4 h-4 fill-amber-500 text-amber-500" />
+ <div className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-reward-tint text-reward border border-reward/25 mb-6">
+ <Star className="w-4 h-4 fill-reward text-reward" />
  <span className="font-numeric font-extrabold text-base">+{currentBadge.xp} XP</span>
  <span className="text-xs font-semibold text-ink-3">added to your score</span>
  </div>
@@ -214,19 +227,21 @@ export const BadgePopup: React.FC<BadgePopupProps> = ({ initialQueue = [] }) => 
  <div className="flex items-center gap-3">
  <button
  onClick={handleViewVault}
- className="flex-1 py-3 px-4 rounded-xl bg-sunken hover:bg-line text-ink-1 text-xs sm:text-sm font-bold transition-colors press"
+ className="flex-1 py-3 px-4 rounded-xl bg-sunken hover:bg-line text-ink-1 text-xs sm:text-sm font-bold transition-colors press cursor-pointer"
  >
  View Trophy Vault
  </button>
  <button
  onClick={handleDismiss}
- className="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 text-xs sm:text-sm font-bold shadow-sm transition-colors press"
+ className="flex-1 py-3 px-4 rounded-xl bg-reward-fill text-[#14181F] hover:opacity-95 text-xs sm:text-sm font-bold shadow-sm transition-opacity press cursor-pointer"
  >
  Collect &amp; Continue
  </button>
  </div>
+ </m.div>
  </div>
- </div>,
+ )}
+ </AnimatePresence>,
  document.body
  );
 };

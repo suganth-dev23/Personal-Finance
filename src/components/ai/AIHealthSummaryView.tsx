@@ -24,8 +24,18 @@ import { AIProvider } from '../../types/finance';
 import { DEFAULT_AI_MODELS, generateFinancialSummary } from '../../services/aiService';
 import { formatDateTime, getTodayString } from '../../utils/date';
 import { Money } from '../ui/Money';
+import { AnimatePresence, m } from 'framer-motion';
 import { copyToClipboard } from '../../utils/clipboard';
+import { SegmentedPill, type SegmentedPillOption } from '../ui';
+import { SPRING_FLUID } from '../../lib/motion-tokens';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { AICopilotChat } from './AICopilotChat';
+
+type AIStudioTab = 'report' | 'chat';
+const AI_STUDIO_TABS: SegmentedPillOption<AIStudioTab>[] = [
+  { value: 'report', label: 'Executive Report', icon: <Sparkles className="w-3.5 h-3.5" /> },
+  { value: 'chat', label: 'Copilot Chat', icon: <Bot className="w-3.5 h-3.5" /> },
+];
 
 const PROVIDER_INFO: Record<AIProvider, { name: string; tag: string; link: string; defaultModel: string; note: string }> = {
  gemini: {
@@ -80,6 +90,8 @@ export const AIHealthSummaryView: React.FC = () => {
  const [loading, setLoading] = useState(false);
  const [errorMsg, setErrorMsg] = useState<string | null>(null);
  const [copied, setCopied] = useState(false);
+ const [studioTab, setStudioTab] = useState<AIStudioTab>('report');
+ const reduced = useReducedMotion();
 
  const selectedProviderInfo = PROVIDER_INFO[provider];
 
@@ -213,7 +225,7 @@ export const AIHealthSummaryView: React.FC = () => {
  <button
  onClick={handleGenerate}
  disabled={loading}
- className="inline-flex items-center gap-2 rounded-xl bg-primary hover:opacity-95 text-on-primary px-5 py-3 text-sm font-bold shadow-sm focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 dark:focus:ring-offset-slate-900 transition-colors active:scale-[0.98] disabled:opacity-50"
+ className="inline-flex items-center gap-2 rounded-xl bg-primary hover:opacity-95 text-on-primary px-5 py-3 text-sm font-bold shadow-sm focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 transition-opacity active:scale-[0.98] disabled:opacity-50 cursor-pointer"
  >
  {loading ? (
  <>
@@ -232,51 +244,72 @@ export const AIHealthSummaryView: React.FC = () => {
 
  {/* 4-column summary strip */}
  <div className="mt-6 grid grid-cols-1 min-[360px]:grid-cols-2 sm:grid-cols-4 gap-3 pt-6 border-t border-line">
- <div className="rounded-2xl bg-sunken p-3.5 border border-line">
+ <div className="rounded-2xl surface-sunken p-3.5">
  <span className="text-xs text-ink-3">Monthly Inflow</span>
  <p className="mt-0.5">
  <Money value={currentMonthIncome} tone="positive" sign="always" size="lg" className="font-bold" />
  </p>
  </div>
 
- <div className="rounded-2xl bg-sunken p-3.5 border border-line">
+ <div className="rounded-2xl surface-sunken p-3.5">
  <span className="text-xs text-ink-3">Monthly Outflow</span>
  <p className="mt-0.5">
  <Money value={currentMonthExpense} tone="negative" sign="always" size="lg" className="font-bold" />
  </p>
  </div>
 
- <div className="rounded-2xl bg-sunken p-3.5 border border-line">
+ <div className="rounded-2xl surface-sunken p-3.5">
  <span className="text-xs text-ink-3">Savings Rate</span>
  <p className="text-lg font-bold font-numeric text-ink-1 mt-0.5">
  {safeSavingsRateDisplay}
  </p>
  </div>
 
- <div className="rounded-2xl bg-sunken p-3.5 border border-line">
+ <div className="rounded-2xl surface-sunken p-3.5">
  <span className="text-xs text-ink-3">Liquid Runway</span>
- <p className="text-lg font-bold font-numeric text-teal-600 dark:text-teal-400 mt-0.5">
+ <p className="text-lg font-bold font-numeric text-positive mt-0.5">
  {safeRunwayDisplay}
  </p>
  </div>
  </div>
  </div>
 
- {/* Section Header */}
- <div className="flex items-center justify-between">
- <div>
- <h3 className="text-lg font-bold text-ink-1 tracking-tight">
- AI Engine Configuration
- </h3>
- <p className="text-xs text-ink-3">
- Direct client integration. Sent data is strictly high-level aggregates (monthly income/expense, top categories, savings rate, budget velocity); raw transaction descriptions and payee details are never transmitted. Keys are stored locally on this device.
- </p>
+ {/* 2-Tab Studio Switcher */}
+ <div className="flex items-center justify-between flex-wrap gap-3">
+   <SegmentedPill
+     options={AI_STUDIO_TABS}
+     value={studioTab}
+     onChange={setStudioTab}
+     layoutId="ai-studio-tabs"
+     size="md"
+     ariaLabel="AI Studio Mode"
+   />
+   <span className="text-xs font-semibold text-positive flex items-center gap-1.5">
+     <ShieldCheck className="w-3.5 h-3.5" />
+     <span>Zero-Telemetry</span>
+   </span>
  </div>
- <span className="text-xs font-semibold text-positive flex items-center gap-1.5">
- <ShieldCheck className="w-3.5 h-3.5" />
- <span>Zero-Telemetry</span>
- </span>
- </div>
+
+ <AnimatePresence mode="wait" initial={false}>
+ {studioTab === 'chat' ? (
+   <m.div
+     key="ai-tab-chat"
+     initial={reduced ? { opacity: 1 } : { opacity: 0, y: 8 }}
+     animate={{ opacity: 1, y: 0 }}
+     exit={reduced ? { opacity: 0 } : { opacity: 0, y: -6 }}
+     transition={reduced ? { duration: 0 } : SPRING_FLUID}
+   >
+     <AICopilotChat />
+   </m.div>
+ ) : (
+   <m.div
+     key="ai-tab-report"
+     initial={reduced ? { opacity: 1 } : { opacity: 0, y: 8 }}
+     animate={{ opacity: 1, y: 0 }}
+     exit={reduced ? { opacity: 0 } : { opacity: 0, y: -6 }}
+     transition={reduced ? { duration: 0 } : SPRING_FLUID}
+     className="space-y-6"
+   >
 
  {/* BYOK Settings Card */}
  <div className="rounded-2xl bg-surface text-ink-1 p-3.5 sm:p-7 border border-line shadow-sm space-y-6">
@@ -349,7 +382,7 @@ export const AIHealthSummaryView: React.FC = () => {
  value={apiKey}
  onChange={e => setApiKey(e.target.value)}
  placeholder={`Paste your ${selectedProviderInfo.name} API Key...`}
- className="w-full pl-10 pr-20 py-2.5 bg-surface border border-line rounded-xl text-xs font-mono text-ink-1 placeholder-slate-400 focus:outline-none focus:border-emerald-500"
+ className="w-full pl-10 pr-20 py-2.5 bg-surface border border-line rounded-xl text-xs font-mono text-ink-1 placeholder:text-ink-3 focus:outline-none focus:border-primary"
  />
  <button
  type="button"
@@ -466,46 +499,48 @@ export const AIHealthSummaryView: React.FC = () => {
  </div>
  )}
 
- {/* Report History */}
- <AICopilotChat />
-
- {aiReports.length > 1 && (
- <div className="bg-surface rounded-2xl p-6 shadow-sm border border-line">
- <h3 className="text-base font-bold text-ink-1 mb-4">
- Past Reports History ({aiReports.length})
- </h3>
- <div className="divide-y divide-line">
- {aiReports.slice(1).map(rep => (
- <div key={rep.id} className="py-3.5 flex items-center justify-between gap-4">
- <div>
- <p className="text-xs font-bold text-ink-1">
- Summary via {rep.provider.toUpperCase()}
- </p>
- <p className="text-xs text-ink-3 mt-0.5">
- {formatDateTime(rep.createdAt)}
- </p>
- </div>
- <div className="flex items-center gap-2">
- <button
- onClick={() => handleCopy(rep.summaryText)}
- className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-ink-3 hover:text-ink-1 hover:bg-sunken"
- title="Copy"
- >
- <Copy className="w-3.5 h-3.5" />
- </button>
- <button
- onClick={() => handleDeleteReport(rep.id)}
- className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-ink-3 hover:text-negative hover:bg-negative-tint"
- title="Delete"
- >
- <Trash2 className="w-3.5 h-3.5" />
- </button>
- </div>
- </div>
- ))}
- </div>
- </div>
- )}
- </div>
- );
+  {aiReports.length > 1 && (
+  <div className="bg-surface rounded-2xl p-6 shadow-sm border border-line">
+  <h3 className="text-base font-bold text-ink-1 mb-4">
+  Past Reports History ({aiReports.length})
+  </h3>
+  <div className="divide-y divide-line">
+  {aiReports.slice(1).map(rep => (
+  <div key={rep.id} className="py-3.5 flex items-center justify-between gap-4">
+  <div>
+  <p className="text-xs font-bold text-ink-1">
+  Summary via {rep.provider.toUpperCase()}
+  </p>
+  <p className="text-xs text-ink-3 mt-0.5">
+  {formatDateTime(rep.createdAt)}
+  </p>
+  </div>
+  <div className="flex items-center gap-2">
+  <button
+  type="button"
+  onClick={() => handleCopy(rep.summaryText)}
+  className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-ink-3 hover:text-ink-1 hover:bg-sunken"
+  title="Copy"
+  >
+  <Copy className="w-3.5 h-3.5" />
+  </button>
+  <button
+  type="button"
+  onClick={() => handleDeleteReport(rep.id)}
+  className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-ink-3 hover:text-negative hover:bg-negative-tint"
+  title="Delete"
+  >
+  <Trash2 className="w-3.5 h-3.5" />
+  </button>
+  </div>
+  </div>
+  ))}
+  </div>
+  </div>
+  )}
+  </m.div>
+  )}
+  </AnimatePresence>
+  </div>
+  );
 };

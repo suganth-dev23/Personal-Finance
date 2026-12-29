@@ -21,6 +21,8 @@ import {
   Zap,
   ArrowRight,
   X,
+  Landmark,
+  FileText,
 } from 'lucide-react';
 import { AnimatePresence, m } from 'framer-motion';
 import { useShallow } from 'zustand/react/shallow';
@@ -31,8 +33,9 @@ import { Transaction } from '../../types/finance';
 import { DEFAULT_UPI_PRESETS } from '../../constants/quickLogPresets';
 import { getTodayString, formatDate } from '../../utils/date';
 import { formatINR } from '../../utils/currency';
-import { SPRING_FLUID } from '../../lib/motion-tokens';
+import { SPRING_FLUID, SPRING_SNAPPY } from '../../lib/motion-tokens';
 import { parseNaturalLanguageTransaction } from '../../utils/nlQuickAdd';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 
 export interface CommandPaletteModalProps {
   isOpen: boolean;
@@ -53,11 +56,11 @@ interface CommandItem {
 
 const VIEW_COMMANDS: { id: AppView; label: string; subtitle: string; icon: React.ElementType }[] = [
   { id: 'dashboard', label: 'Go to Dashboard', subtitle: 'Overview, Cashflow Trajectory & Calendar Heatmap', icon: LayoutDashboard },
-  { id: 'accounts', label: 'Go to Accounts & Cards', subtitle: 'Bank balances, credit card utilization & transfers', icon: ShieldCheck },
+  { id: 'accounts', label: 'Go to Accounts & Cards', subtitle: 'Bank balances, credit card utilization & transfers', icon: Landmark },
   { id: 'transactions', label: 'Go to Transactions', subtitle: 'Full searchable ledger & filters', icon: Receipt },
   { id: 'budgets', label: 'Go to Budgets', subtitle: 'Category limits, split-track overruns & rebalance', icon: PieChart },
   { id: 'investments', label: 'Go to Investments & SIP Simulator', subtitle: '25-year compounding scrubber & portfolio', icon: TrendingUp },
-  { id: 'tax', label: 'Go to Tax & FY Summary', subtitle: 'Indian FY 80C, 80D, NPS & Equity LTCG/STCG', icon: Receipt },
+  { id: 'tax', label: 'Go to Tax & FY Summary', subtitle: 'Indian FY 80C, 80D, NPS & Equity LTCG/STCG', icon: FileText },
   { id: 'recurring', label: 'Go to Recurring Payments', subtitle: 'Subscriptions, EMIs & bill schedule', icon: CalendarClock },
   { id: 'people', label: 'Go to People & Splits', subtitle: 'Shared expenses, IOUs & settlements', icon: Users },
   { id: 'dreams', label: 'Go to Goals & Dreams', subtitle: 'Target milestones & savings progress', icon: Target },
@@ -99,6 +102,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
     }))
   );
   const { showToast } = useToast();
+  const reduced = useReducedMotion();
 
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
@@ -114,13 +118,43 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
     }
   }, [isOpen]);
 
+  const parsedNL = useMemo(
+    () => parseNaturalLanguageTransaction(query, categories),
+    [query, categories]
+  );
+
+  const commitNLQuickAdd = useMemo(() => {
+    if (!parsedNL) return null;
+    return () => {
+      const created = addTransaction({
+        date: getTodayString(),
+        amount: parsedNL.amount,
+        type: parsedNL.type,
+        category: parsedNL.category,
+        paymentMethod: parsedNL.paymentMethod,
+        description: parsedNL.description,
+        source: 'manual',
+      });
+      showToast(
+        'success',
+        'Quick Logged',
+        `${parsedNL.description} (${formatINR(parsedNL.amount)}) saved to ${parsedNL.category}.`,
+        4000,
+        {
+          label: 'Undo',
+          onClick: () => deleteTransaction(created.id),
+        }
+      );
+      setQuery('');
+      onClose();
+    };
+  }, [parsedNL, addTransaction, showToast, deleteTransaction, onClose]);
+
   const commands = useMemo<CommandItem[]>(() => {
     const q = query.trim().toLowerCase();
     const list: CommandItem[] = [];
 
-    // 0. Natural-language quick-add (e.g. "640 swiggy food")
-    const parsedNL = parseNaturalLanguageTransaction(query, categories);
-    if (parsedNL) {
+    if (parsedNL && commitNLQuickAdd) {
       list.push({
         id: 'act-nl-quick-add',
         group: 'Quick Actions',
@@ -128,33 +162,10 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         subtitle: `${parsedNL.type === 'credit' ? 'Income' : 'Expense'} · ${parsedNL.category} · ${parsedNL.paymentMethod}`,
         icon: Zap,
         rightText: formatINR(parsedNL.amount),
-        onSelect: () => {
-          const created = addTransaction({
-            date: getTodayString(),
-            amount: parsedNL.amount,
-            type: parsedNL.type,
-            category: parsedNL.category,
-            paymentMethod: parsedNL.paymentMethod,
-            description: parsedNL.description,
-            source: 'manual',
-          });
-          showToast(
-            'success',
-            'Quick Logged',
-            `${parsedNL.description} (${formatINR(parsedNL.amount)}) saved to ${parsedNL.category}.`,
-            4000,
-            {
-              label: 'Undo',
-              onClick: () => deleteTransaction(created.id),
-            }
-          );
-          setQuery('');
-          onClose();
-        },
+        onSelect: commitNLQuickAdd,
       });
     }
 
-    // 1. Quick Actions
     const quickActions: CommandItem[] = [
       {
         id: 'act-add-tx',
@@ -176,7 +187,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         icon: darkMode ? Sun : Moon,
         rightText: 'Theme',
         onSelect: () => {
-          setDarkMode(prev => !prev);
+          setDarkMode((prev) => !prev);
           onClose();
         },
       },
@@ -204,7 +215,6 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
       }
     }
 
-    // 2. 1-Tap UPI Quick-Log Presets
     for (const preset of DEFAULT_UPI_PRESETS) {
       const searchTarget = `${preset.label} ${preset.category} ${preset.amount} upi quick log`.toLowerCase();
       if (!q || searchTarget.includes(q)) {
@@ -241,7 +251,6 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
       }
     }
 
-    // 3. Navigate Views
     for (const v of VIEW_COMMANDS) {
       if (
         !q ||
@@ -263,10 +272,9 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
       }
     }
 
-    // 4. Matching Transactions (up to 8 results)
     const safeTxs = Array.isArray(transactions) ? transactions : [];
     const matchingTxs = safeTxs
-      .filter(tx => {
+      .filter((tx) => {
         if (!q) return false;
         const target = `${tx.description || ''} ${tx.category || ''} ${tx.person || ''} ${tx.amount} ${tx.paymentMethod}`.toLowerCase();
         return target.includes(q);
@@ -295,10 +303,11 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
     return list;
   }, [
     query,
+    parsedNL,
+    commitNLQuickAdd,
     darkMode,
     privacyMode,
     transactions,
-    categories,
     onClose,
     onOpenAddTx,
     setDarkMode,
@@ -318,10 +327,10 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      setActiveIndex(prev => (commands.length > 0 ? (prev + 1) % commands.length : 0));
+      setActiveIndex((prev) => (commands.length > 0 ? (prev + 1) % commands.length : 0));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      setActiveIndex(prev =>
+      setActiveIndex((prev) =>
         commands.length > 0 ? (prev - 1 + commands.length) % commands.length : 0
       );
     } else if (e.key === 'Enter' && commands[clampedIndex]) {
@@ -347,18 +356,19 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            transition={reduced ? { duration: 0 } : { duration: 0.16 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/50 backdrop-blur-xs"
+            className="fixed inset-0 bg-black/50 backdrop-blur-[2px]"
           />
 
           {/* Palette Container */}
           <m.div
-            initial={{ opacity: 0, scale: 0.96, y: -8 }}
+            initial={reduced ? { opacity: 1 } : { opacity: 0, scale: 0.96, y: -8 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: -8 }}
-            transition={SPRING_FLUID}
+            exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: -8 }}
+            transition={reduced ? { duration: 0 } : SPRING_FLUID}
             onKeyDown={handleKeyDown}
-            className="relative z-10 w-full max-w-xl rounded-2xl bg-surface border border-line shadow-2xl overflow-hidden"
+            className="relative z-10 w-full max-w-xl rounded-2xl surface-glass bg-surface/95 border border-line overflow-hidden"
           >
             {/* Search Input Bar */}
             <div className="flex items-center gap-3 px-4 py-3.5 border-b border-line">
@@ -367,11 +377,11 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                 ref={inputRef}
                 type="text"
                 value={query}
-                onChange={e => {
+                onChange={(e) => {
                   setQuery(e.target.value);
                   setActiveIndex(0);
                 }}
-                placeholder="Search transactions, jump to views, or run 1-tap UPI log..."
+                placeholder="Search transactions, jump to views, or type '640 swiggy'..."
                 className="w-full bg-transparent text-sm text-ink-1 placeholder:text-ink-3 focus:outline-none focus:shadow-none"
               />
               {query && (
@@ -381,6 +391,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                     setQuery('');
                     setActiveIndex(0);
                   }}
+                  aria-label="Clear search"
                   className="p-1 rounded-lg text-ink-3 hover:text-ink-1 cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -391,8 +402,51 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
               </span>
             </div>
 
-            {/* Results List */}
-            <div className="max-h-[380px] overflow-y-auto p-2 space-y-1">
+            {/* Live Natural Language Quick-Add Preview Card */}
+            <AnimatePresence initial={false}>
+              {parsedNL && commitNLQuickAdd && (
+                <m.button
+                  type="button"
+                  onClick={commitNLQuickAdd}
+                  initial={reduced ? { opacity: 1 } : { opacity: 0, y: -6, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={reduced ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.98 }}
+                  transition={reduced ? { duration: 0 } : SPRING_SNAPPY}
+                  className="w-full text-left px-4 py-3 bg-primary-tint/70 hover:bg-primary-tint border-b border-primary/20 flex items-center justify-between gap-3 transition-colors cursor-pointer"
+                >
+                  <div className="min-w-0 space-y-1.5">
+                    <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-primary">
+                      <Zap className="w-3.5 h-3.5" />
+                      <span>Instant Quick-Add Detected</span>
+                    </div>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span
+                        data-money="true"
+                        className="px-2 py-0.5 rounded-lg bg-surface border border-primary/25 text-xs font-extrabold text-ink-1 font-numeric tabular-nums"
+                      >
+                        {parsedNL.type === 'credit' ? '+' : '-'}
+                        {formatINR(parsedNL.amount)}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-lg bg-surface border border-line text-xs font-semibold text-ink-1 truncate max-w-[160px]">
+                        {parsedNL.description}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-lg bg-surface border border-line text-[11px] font-medium text-ink-2">
+                        {parsedNL.category}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-lg bg-surface border border-line text-[11px] font-medium text-ink-3">
+                        {parsedNL.paymentMethod}
+                      </span>
+                    </div>
+                  </div>
+                  <span className="shrink-0 px-2.5 py-1.5 rounded-xl bg-primary text-on-primary text-xs font-bold">
+                    Enter ↵
+                  </span>
+                </m.button>
+              )}
+            </AnimatePresence>
+
+            {/* Results List with layoutId gliding highlight */}
+            <div className="max-h-[380px] overflow-y-auto p-2 space-y-0.5">
               {commands.length === 0 ? (
                 <div className="py-10 text-center text-xs text-ink-3">
                   No matching commands or transactions found for &ldquo;{query}&rdquo;.
@@ -415,15 +469,20 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                         type="button"
                         onMouseEnter={() => setActiveIndex(idx)}
                         onClick={cmd.onSelect}
-                        className={`w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-left transition-colors cursor-pointer ${
-                          isFocused
-                            ? 'bg-primary-tint text-ink-1'
-                            : 'text-ink-2 hover:bg-sunken'
+                        className={`relative z-10 w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-left transition-colors cursor-pointer ${
+                          isFocused ? 'text-ink-1' : 'text-ink-2'
                         }`}
                       >
+                        {isFocused && (
+                          <m.span
+                            layoutId="cmd-active-row"
+                            transition={reduced ? { duration: 0 } : SPRING_SNAPPY}
+                            className="absolute inset-0 -z-10 rounded-xl bg-primary-tint border border-primary/20"
+                          />
+                        )}
                         <div className="flex items-center gap-3 min-w-0">
                           <span
-                            className={`p-2 rounded-lg shrink-0 ${
+                            className={`p-2 rounded-lg shrink-0 transition-colors ${
                               isFocused
                                 ? 'bg-primary text-on-primary'
                                 : 'bg-sunken text-ink-3'

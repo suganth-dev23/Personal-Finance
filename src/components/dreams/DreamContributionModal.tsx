@@ -85,13 +85,13 @@ export const DreamContributionModal: React.FC<DreamContributionModalProps> = ({
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {formError && (
-          <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs font-semibold text-rose-600 dark:text-rose-400">
+          <div className="p-3 rounded-xl bg-negative-tint border border-negative/30 text-xs font-semibold text-negative">
             {formError}
           </div>
         )}
 
         {isOverAchieving && (
-          <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1.5">
+          <div className="p-3 rounded-xl bg-positive-tint border border-positive/30 text-xs text-positive font-medium flex items-center gap-1.5">
             <span>🎉 This savings amount will complete and exceed your goal target by <Money value={parsedAmount - remaining} size="xs" tone="positive" sign="never" className="font-bold" />!</span>
           </div>
         )}
@@ -115,11 +115,11 @@ export const DreamContributionModal: React.FC<DreamContributionModalProps> = ({
               value={amount}
               onChange={e => setAmount(e.target.value)}
               placeholder="0.00"
-              className="w-full rounded-xl border border-line bg-surface pl-8 pr-4 py-2.5 text-ink-1 font-bold text-lg font-numeric focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none"
+              className="w-full rounded-xl border border-line bg-surface pl-8 pr-4 py-2.5 text-ink-1 font-bold text-lg font-numeric focus:border-positive focus:ring-1 focus:ring-positive focus:outline-none"
             />
           </div>
           {parsedAmount > 0 && (
-            <p className="mt-1 text-xs text-emerald-600 dark:text-emerald-400 font-medium italic">
+            <p className="mt-1 text-xs text-positive font-medium italic">
               {numberToWordsINR(parsedAmount)}
             </p>
           )}
@@ -137,7 +137,7 @@ export const DreamContributionModal: React.FC<DreamContributionModalProps> = ({
             required
             value={date}
             onChange={e => setDate(e.target.value)}
-            className="w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-ink-1 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none"
+            className="w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-ink-1 focus:border-positive focus:ring-1 focus:ring-positive focus:outline-none"
           />
         </div>
 
@@ -151,7 +151,7 @@ export const DreamContributionModal: React.FC<DreamContributionModalProps> = ({
             value={note}
             onChange={e => setNote(e.target.value)}
             placeholder="e.g. Freelance payout, monthly goal SIP, bonus"
-            className="w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-ink-1 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none"
+            className="w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-ink-1 focus:border-positive focus:ring-1 focus:ring-positive focus:outline-none"
           />
         </div>
 

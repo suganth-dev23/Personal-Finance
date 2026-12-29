@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useMemo, Suspense, lazy } from 'react';
+import { AnimatePresence, m } from 'framer-motion';
 import {
   Wallet,
   Plus,
@@ -6,6 +7,10 @@ import {
   Sparkles,
   Users,
   CalendarClock,
+  ChevronDown,
+  PieChart,
+  Activity,
+  TrendingUp,
 } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import { useFinanceStore } from '../../store/useFinanceStore';
@@ -21,26 +26,37 @@ import {
 import { CreditCardAlertStrip } from '../accounts/CreditCardUtilizationBadge';
 import { Transaction } from '../../types/finance';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { BudgetHealthWidget } from './BudgetHealthWidget';
 import { RecentTransactions } from './RecentTransactions';
 import { AIInsightsWidget } from './AIInsightsWidget';
 import { CashFlowRunwayCard, RecurringBillsCard } from './RecurringAndRunwayWidget';
 import { OwedSummaryWidget } from './OwedSummaryWidget';
 import { SetupChecklistCard } from './SetupChecklistCard';
-import { Button, Card, Money, Stat, AnimatedCurrency, SegmentedPill, SegmentedPillOption, Skeleton } from '../ui';
+import {
+  Button,
+  Card,
+  Money,
+  AnimatedCurrency,
+  SegmentedPill,
+  SegmentedPillOption,
+  Skeleton,
+  StaggerGrid,
+  StaggerItem,
+} from '../ui';
 import { HealthGauge } from '../gamification/HealthGauge';
 import { HealthGaugeCompact } from '../gamification/HealthGaugeCompact';
-import { DashboardShell, DashboardSection } from './DashboardShell';
 import { QuickLogAndAnomalyWidget } from './QuickLogAndAnomalyWidget';
 import { CashflowCalendarHeatmap } from './CashflowCalendarHeatmap';
 import { LazyInView } from '../common/LazyInView';
 import { MiniSparkline, MiniProgressRing } from './MiniSparkline';
+import { SPRING_FLUID, SPRING_MICRO } from '../../lib/motion-tokens';
 
 const CashFlowChart = lazy(() =>
-  import('./CashFlowChart').then((m) => ({ default: m.CashFlowChart }))
+  import('./CashFlowChart').then((mod) => ({ default: mod.CashFlowChart }))
 );
 const CategoryExpenseChart = lazy(() =>
-  import('./CategoryExpenseChart').then((m) => ({ default: m.CategoryExpenseChart }))
+  import('./CategoryExpenseChart').then((mod) => ({ default: mod.CategoryExpenseChart }))
 );
 
 interface DashboardViewProps {
@@ -49,18 +65,17 @@ interface DashboardViewProps {
 }
 
 type MobileDashboardTab = 'overview' | 'commitments';
+type DeepInsightsTab = 'heatmap' | 'health' | 'ai';
 
 const MOBILE_TAB_OPTIONS: SegmentedPillOption<MobileDashboardTab>[] = [
-  {
-    value: 'overview',
-    label: 'Overview',
-    icon: <Wallet className="w-3.5 h-3.5" />,
-  },
-  {
-    value: 'commitments',
-    label: 'Commitments',
-    icon: <CalendarClock className="w-3.5 h-3.5" />,
-  },
+  { value: 'overview', label: 'Overview', icon: <Wallet className="w-3.5 h-3.5" /> },
+  { value: 'commitments', label: 'Commitments', icon: <CalendarClock className="w-3.5 h-3.5" /> },
+];
+
+const DEEP_INSIGHTS_TABS: SegmentedPillOption<DeepInsightsTab>[] = [
+  { value: 'heatmap', label: 'Calendar & Mix', icon: <PieChart className="w-3.5 h-3.5" /> },
+  { value: 'health', label: 'Health & Splits', icon: <Activity className="w-3.5 h-3.5" /> },
+  { value: 'ai', label: 'AI Insights', icon: <Sparkles className="w-3.5 h-3.5" /> },
 ];
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
@@ -68,8 +83,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onEditTransaction,
 }) => {
   const isMobile = useMediaQuery('(max-width: 639px)');
+  const reduced = useReducedMotion();
   const [mobileTab, setMobileTab] = useState<MobileDashboardTab>('overview');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [deepOpen, setDeepOpen] = useState(false);
+  const [deepTab, setDeepTab] = useState<DeepInsightsTab>('heatmap');
 
   const handleTabChange = useCallback((tab: MobileDashboardTab) => {
     setMobileTab(tab);
@@ -79,6 +97,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const handleClearCategory = useCallback(() => {
     setSelectedCategory(null);
   }, []);
+
+  const handleDeepTabSelect = (tab: DeepInsightsTab) => {
+    setDeepTab(tab);
+    setDeepOpen(true);
+  };
 
   const {
     isInitialized,
@@ -125,10 +148,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   }, [emergencyFundRunwayMonths]);
 
   const byMonth = useFinanceStore((s) => s.byMonth);
-  const { incomeSpark, spendSpark, runwayPct } = useMemo(() => {
+  const { cashflowSpark, savingsSpark, runwayPct } = useMemo(() => {
     const keys = Array.from(byMonth.keys()).sort().slice(-6);
-    const inc: number[] = [];
-    const exp: number[] = [];
+    const netArr: number[] = [];
+    const rateArr: number[] = [];
     for (const k of keys) {
       const list = byMonth.get(k) || [];
       let mIn = 0;
@@ -138,31 +161,35 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         if (tx.type === 'credit') mIn += tx.amount;
         else mOut += tx.amount;
       }
-      inc.push(mIn);
-      exp.push(mOut);
+      netArr.push(mIn - mOut);
+      rateArr.push(mIn > 0 ? Math.max(-20, Math.min(100, ((mIn - mOut) / mIn) * 100)) : 0);
     }
     const targetM = emergencyFund.targetMonths || 6;
-    const pct = targetM > 0 && Number.isFinite(emergencyFundRunwayMonths)
-      ? Math.min(100, (emergencyFundRunwayMonths / targetM) * 100)
-      : 0;
-    return { incomeSpark: inc, spendSpark: exp, runwayPct: pct };
+    const pct =
+      targetM > 0 && Number.isFinite(emergencyFundRunwayMonths)
+        ? Math.min(100, (emergencyFundRunwayMonths / targetM) * 100)
+        : 0;
+    return { cashflowSpark: netArr, savingsSpark: rateArr, runwayPct: pct };
   }, [byMonth, emergencyFund.targetMonths, emergencyFundRunwayMonths]);
 
   return (
-    <DashboardShell className="space-y-6">
+    <StaggerGrid className="space-y-5 sm:space-y-6">
       {creditCardAlerts.length > 0 && (
-        <CreditCardAlertStrip
-          alerts={creditCardAlerts}
-          onManageAccounts={() => setCurrentView('accounts')}
-        />
+        <StaggerItem>
+          <CreditCardAlertStrip
+            alerts={creditCardAlerts}
+            onManageAccounts={() => setCurrentView('accounts')}
+          />
+        </StaggerItem>
       )}
-      {/* Welcome Banner when starting fresh (guarded by isInitialized to prevent layout shift during DB hydration) */}
+
+      {/* Clean Slate Welcome Banner */}
       {isInitialized && transactions.length === 0 && (
-        <DashboardSection>
+        <StaggerItem>
           <Card
             variant="surface"
             padding="none"
-            className="relative overflow-hidden rounded-2xl border-primary/30 p-6 sm:p-8 text-ink-1 shadow-md"
+            className="relative overflow-hidden rounded-2xl border-primary/30 p-6 sm:p-8 text-ink-1"
           >
             <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-reward-fill to-transparent opacity-80" />
             <div className="max-w-2xl space-y-3 relative z-10">
@@ -184,7 +211,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 >
                   Add First Transaction
                 </Button>
-
                 <Button
                   variant="secondary"
                   onClick={() => setCurrentView('import')}
@@ -192,90 +218,98 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 >
                   Import Statement (CSV/PDF)
                 </Button>
-
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => {
-                    resetToDemoData();
-                  }}
-                  className="text-xs text-ink-3 hover:text-ink-1 hover:bg-sunken"
+                  onClick={() => resetToDemoData()}
+                  className="text-xs text-ink-3 hover:text-ink-1"
                 >
                   Load Demo Dataset
                 </Button>
               </div>
             </div>
           </Card>
-        </DashboardSection>
+        </StaggerItem>
       )}
 
-      {/* Setup Checklist Card */}
-      <DashboardSection>
+      {/* Setup Checklist */}
+      <StaggerItem>
         <SetupChecklistCard onOpenAddTx={onOpenAddTx} />
-      </DashboardSection>
+      </StaggerItem>
 
-      {/* LEVEL 1: THE MASTER WEALTH LEDGER ANCHOR */}
-      <DashboardSection
-        className={mobileTab !== 'overview' ? 'hidden sm:block' : ''}
-      >
-        <Card variant="hero" padding="none" className="rounded-2xl p-4 sm:p-8">
-          {/* Suvarna gold accent hairline at top edge */}
+      {/* ROW 1: HERO NET WORTH BENTO COCKPIT */}
+      <StaggerItem className={mobileTab !== 'overview' ? 'hidden sm:block' : ''}>
+        <Card
+          variant="hero"
+          padding="none"
+          className="relative overflow-hidden rounded-2xl p-5 sm:p-7"
+        >
+          {/* Subtle radial ambient glow + gold hairline */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-24 -right-20 w-72 h-72 rounded-full bg-primary/10 blur-3xl"
+          />
           <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-reward-fill to-transparent opacity-80" />
 
-          {/* Master Header: Net Worth & Action Cluster */}
-          <div className="flex flex-col md:flex-row md:items-start justify-between gap-6">
+          <div className="relative z-10 flex flex-col md:flex-row md:items-start justify-between gap-5">
             <div>
-              <div className="flex items-center gap-2 mb-2">
+              <div className="flex items-center gap-2 mb-1.5">
                 <span className="flex h-6 w-6 items-center justify-center rounded-xl bg-primary-tint text-primary">
-                  <Wallet className="h-4 w-4" />
+                  <Wallet className="h-3.5 w-3.5" />
                 </span>
-                <span className="text-xs font-semibold text-ink-3">
+                <span className="text-xs font-semibold uppercase tracking-wider text-ink-3">
                   Total Net Worth
                 </span>
+                <span
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold font-numeric tabular-nums ${
+                    currentMonthNet >= 0
+                      ? 'bg-positive-tint text-positive'
+                      : 'bg-negative-tint text-negative'
+                  }`}
+                >
+                  <TrendingUp className="w-3 h-3" />
+                  <AnimatedCurrency value={currentMonthNet} sign="always" compact />
+                </span>
               </div>
-              <p className="hidden sm:block text-xs text-ink-3 mb-1">
-                Consolidated Personal Wealth (Assets &minus; Liabilities)
-              </p>
 
-              <div className="mt-1">
-                <div className="flex flex-wrap items-baseline gap-3 mt-0.5">
-                  <h2 className="font-numeric tabular-nums text-2xl sm:text-5xl font-extrabold tracking-tight text-ink-1 dark:text-slate-50">
-                    <AnimatedCurrency value={totalNetWorth} />
-                  </h2>
-                  <span
-                    className={`font-numeric tabular-nums text-xs font-semibold ${
-                      currentMonthNet >= 0 ? 'text-positive' : 'text-negative'
-                    }`}
-                  >
-                    <AnimatedCurrency
-                      value={currentMonthNet}
-                      sign="always"
-                      className="font-bold"
-                    />{' '}
-                    cashflow this month
+              <h2 className="font-numeric tabular-nums text-3xl sm:text-5xl font-extrabold tracking-tight text-ink-1 mt-1">
+                <AnimatedCurrency value={totalNetWorth} />
+              </h2>
+
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-2.5 text-xs text-ink-3 font-numeric tabular-nums">
+                <button
+                  type="button"
+                  onClick={() => setCurrentView('accounts')}
+                  className="hover:text-ink-1 transition-colors cursor-pointer"
+                >
+                  Liquid Cash:{' '}
+                  <Money value={totalBalance} size="xs" tone="neutral" className="font-bold text-ink-1" />
+                </button>
+                <span aria-hidden="true">·</span>
+                <button
+                  type="button"
+                  onClick={() => setCurrentView('investments')}
+                  className="hover:text-ink-1 transition-colors cursor-pointer"
+                >
+                  Invested:{' '}
+                  <Money value={totalInvestmentValue} size="xs" tone="neutral" className="font-bold text-ink-1" />{' '}
+                  <span className="font-bold text-reward">
+                    ({safeGainLoss >= 0 ? '+' : ''}
+                    {safeGainLossPct.toFixed(1)}%)
                   </span>
-                </div>
-                <p className="hidden sm:flex text-xs text-ink-3 mt-2 items-center gap-2 flex-wrap font-numeric tabular-nums">
-                  <span>Monthly savings rate:</span>
-                  <span className="font-bold text-ink-1 dark:text-slate-200">
-                    {safeSavingsRate.toFixed(1)}%
-                  </span>
-                  <span className="text-ink-3" aria-hidden="true">
-                    ·
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setCurrentView('people')}
-                    className="hover:underline text-primary font-medium cursor-pointer"
-                  >
-                    {peerBalanceSummary.displayText}
-                  </button>
-                </p>
+                </button>
+                <span aria-hidden="true" className="hidden sm:inline">·</span>
+                <button
+                  type="button"
+                  onClick={() => setCurrentView('people')}
+                  className="hidden sm:inline hover:underline text-primary font-medium cursor-pointer"
+                >
+                  {peerBalanceSummary.displayText}
+                </button>
               </div>
             </div>
 
-            {/* Action Cluster (Desktop: secondary Split bill action, primary Add is in Sidebar) */}
-            <div className="hidden sm:flex flex-wrap items-center gap-2.5">
+            <div className="hidden sm:flex flex-wrap items-center gap-2">
               <Button
                 variant="secondary"
                 size="sm"
@@ -287,90 +321,98 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </div>
           </div>
 
-          {/* Integrated Flow & Asset Shelves with tactile spring micro-interactions */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 mt-6 pt-5 sm:mt-7 sm:pt-6 border-t border-line">
-            <div>
-              <Card
-                variant="sunken"
-                padding="sm"
-                onClick={() => setCurrentView('transactions')}
-                className="cursor-pointer hover:bg-line/60 hover:-translate-y-0.5 active:scale-[0.98] transition-all duration-150 h-full"
-              >
-                <Stat
-                  label="Bank & Cash"
-                  icon={<MiniSparkline data={incomeSpark} color="var(--positive)" width={52} height={18} />}
-                  value={<AnimatedCurrency value={totalBalance} className="text-2xl sm:text-3xl font-extrabold text-ink-1" />}
-                  sub={
-                    <>
-                      <Money value={currentMonthIncome} tone="positive" size="xs" sign="always" /> in this mo
-                    </>
-                  }
-                />
-              </Card>
-            </div>
+          {/* 3 Integrated Inline KPI Mini-Metrics */}
+          <div className="relative z-10 grid grid-cols-1 sm:grid-cols-3 gap-3 mt-5 pt-5 border-t border-line">
+            <Card
+              variant="sunken"
+              padding="sm"
+              interactive
+              onClick={() => setCurrentView('transactions')}
+              className="flex items-center justify-between gap-3"
+            >
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-3">
+                  Cashflow (Mo)
+                </p>
+                <div className="mt-1">
+                  <AnimatedCurrency
+                    value={currentMonthNet}
+                    sign="always"
+                    className={`text-xl font-extrabold ${
+                      currentMonthNet >= 0 ? 'text-positive' : 'text-negative'
+                    }`}
+                  />
+                </div>
+                <p className="text-[11px] text-ink-3 mt-0.5 truncate">
+                  <Money value={currentMonthIncome} size="xs" tone="positive" sign="always" compact /> in ·{' '}
+                  <Money value={currentMonthExpense} size="xs" tone="expense" compact /> out
+                </p>
+              </div>
+              <MiniSparkline
+                data={cashflowSpark}
+                color={currentMonthNet >= 0 ? 'var(--positive)' : 'var(--negative)'}
+                width={64}
+                height={26}
+              />
+            </Card>
 
-            <div>
-              <Card
-                variant="sunken"
-                padding="sm"
-                onClick={() => setCurrentView('transactions')}
-                className="cursor-pointer hover:bg-line/60 hover:-translate-y-0.5 active:scale-[0.98] transition-all duration-150 h-full"
-              >
-                <Stat
-                  label="Monthly spend"
-                  icon={<MiniSparkline data={spendSpark} color="var(--ink-2)" width={52} height={18} />}
-                  value={<AnimatedCurrency value={currentMonthExpense} className="text-2xl sm:text-3xl font-extrabold text-ink-1" />}
-                  sub="Debits & UPI"
-                />
-              </Card>
-            </div>
+            <Card
+              variant="sunken"
+              padding="sm"
+              interactive
+              onClick={() => setCurrentView('budgets')}
+              className="flex items-center justify-between gap-3"
+            >
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-3">
+                  Savings Rate
+                </p>
+                <div className="mt-1 text-xl font-extrabold font-numeric tabular-nums text-ink-1">
+                  {safeSavingsRate.toFixed(1)}%
+                </div>
+                <p className="text-[11px] text-ink-3 mt-0.5 truncate">
+                  {safeSavingsRate >= 25 ? 'Healthy cushion' : 'Target 25%+ monthly'}
+                </p>
+              </div>
+              <MiniSparkline
+                data={savingsSpark}
+                color="var(--primary)"
+                width={64}
+                height={26}
+              />
+            </Card>
 
-            <div>
-              <Card
-                variant="sunken"
-                padding="sm"
-                onClick={() => setCurrentView('investments')}
-                className="cursor-pointer hover:bg-line/60 hover:-translate-y-0.5 active:scale-[0.98] transition-all duration-150 h-full"
-              >
-                <Stat
-                  label="Invested assets"
-                  icon={
-                    <span className="text-xs font-numeric tabular-nums font-bold text-reward dark:text-reward">
-                      {safeGainLoss >= 0 ? '+' : ''}
-                      {safeGainLossPct.toFixed(1)}%
-                    </span>
-                  }
-                  value={<AnimatedCurrency value={totalInvestmentValue} className="text-2xl sm:text-3xl font-extrabold text-ink-1" />}
-                  sub="MF, Stocks, Gold, FDs"
-                />
-              </Card>
-            </div>
-
-            <div>
-              <Card
-                variant="sunken"
-                padding="sm"
-                onClick={() => setCurrentView('emergency')}
-                className="cursor-pointer hover:bg-line/60 hover:-translate-y-0.5 active:scale-[0.98] transition-all duration-150 h-full"
-              >
-                <Stat
-                  label="Liquid runway"
-                  icon={<MiniProgressRing percent={runwayPct} size={20} strokeWidth={2.75} color="var(--positive)" />}
-                  value={<span className="font-numeric tabular-nums">{safeRunwayMonths}</span>}
-                  sub={
-                    <>
-                      <Money value={emergencyFund.currentSaved} size="xs" /> saved · {emergencyFund.targetMonths}m goal
-                    </>
-                  }
-                />
-              </Card>
-            </div>
+            <Card
+              variant="sunken"
+              padding="sm"
+              interactive
+              onClick={() => setCurrentView('emergency')}
+              className="flex items-center justify-between gap-3"
+            >
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-3">
+                  Liquid Runway
+                </p>
+                <div className="mt-1 text-xl font-extrabold font-numeric tabular-nums text-ink-1">
+                  {safeRunwayMonths}
+                </div>
+                <p className="text-[11px] text-ink-3 mt-0.5 truncate">
+                  <Money value={emergencyFund.currentSaved} size="xs" compact /> saved · {emergencyFund.targetMonths}m goal
+                </p>
+              </div>
+              <MiniProgressRing
+                percent={runwayPct}
+                size={34}
+                strokeWidth={3.5}
+                color="var(--positive)"
+              />
+            </Card>
           </div>
         </Card>
-      </DashboardSection>
+      </StaggerItem>
 
-      {/* MOBILE SEGMENTED VIEW SWITCHER (sm:hidden) - Shared-element SegmentedPill */}
-      <div className="sm:hidden sticky top-14 z-20 -mx-4 px-4 py-2 bg-app transition-colors">
+      {/* MOBILE SEGMENTED VIEW SWITCHER */}
+      <div className="sm:hidden sticky top-14 z-20 -mx-4 px-4 py-2 bg-app/95 transition-colors">
         <SegmentedPill
           options={MOBILE_TAB_OPTIONS}
           value={mobileTab}
@@ -382,7 +424,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         />
       </div>
 
-      {/* MOBILE CONTENT ACCORDING TO ACTIVE SEGMENT */}
+      {/* MOBILE CONTENT */}
       <div className="sm:hidden space-y-4">
         {isMobile && mobileTab === 'overview' && (
           <>
@@ -398,43 +440,35 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 />
               </Suspense>
             </LazyInView>
-            <LazyInView minHeight={280} rootMargin="120px">
-              <Suspense fallback={<Skeleton className="h-[280px] w-full rounded-2xl" />}>
-                <CategoryExpenseChart />
-              </Suspense>
-            </LazyInView>
-            <HealthGaugeCompact />
             <BudgetHealthWidget
               selectedCategory={selectedCategory}
               onSelectCategory={setSelectedCategory}
             />
             <RecentTransactions onEditTransaction={onEditTransaction} />
+            <HealthGaugeCompact />
           </>
         )}
         {isMobile && mobileTab === 'commitments' && (
           <>
-            <CashflowCalendarHeatmap onOpenAddTx={onOpenAddTx} />
-            <CashFlowRunwayCard />
             <RecurringBillsCard />
+            <CashFlowRunwayCard />
             <OwedSummaryWidget />
+            <CashflowCalendarHeatmap onOpenAddTx={onOpenAddTx} />
+            <LazyInView minHeight={280} rootMargin="120px">
+              <Suspense fallback={<Skeleton className="h-[280px] w-full rounded-2xl" />}>
+                <CategoryExpenseChart />
+              </Suspense>
+            </LazyInView>
             <AIInsightsWidget />
           </>
         )}
       </div>
 
-      {/* DESKTOP CONTENT (ALL LEVELS IN COMPREHENSIVE STAGGERED GRID) */}
+      {/* DESKTOP BENTO GRID */}
       {!isMobile && (
         <div className="hidden sm:block space-y-6">
-          {/* LEVEL 1.5: 1-TAP UPI QUICK LOG & SPENDING SPIKE RADAR */}
-          <DashboardSection>
-            <QuickLogAndAnomalyWidget
-              onSelectCategoryFilter={setSelectedCategory}
-              onOpenFullAddModal={onOpenAddTx}
-            />
-          </DashboardSection>
-
-          {/* LEVEL 2: CASH FLOW VELOCITY & CATEGORY ALLOCATION */}
-          <DashboardSection className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* ROW 2: 2-Column Bento Split (CashFlowChart + BudgetHealthWidget) */}
+          <StaggerItem className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
             <div className="lg:col-span-7">
               <LazyInView minHeight={340} rootMargin="100px">
                 <Suspense fallback={<Skeleton className="h-[340px] w-full rounded-2xl" />}>
@@ -446,58 +480,105 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </LazyInView>
             </div>
             <div className="lg:col-span-5">
-              <LazyInView minHeight={340} rootMargin="100px">
-                <Suspense fallback={<Skeleton className="h-[340px] w-full rounded-2xl" />}>
-                  <CategoryExpenseChart />
-                </Suspense>
-              </LazyInView>
-            </div>
-          </DashboardSection>
-
-          {/* LEVEL 2.5: INTERACTIVE MONTHLY CASHFLOW CALENDAR & BILL HEATMAP */}
-          <DashboardSection>
-            <LazyInView minHeight={320} rootMargin="250px">
-              <CashflowCalendarHeatmap onOpenAddTx={onOpenAddTx} />
-            </LazyInView>
-          </DashboardSection>
-
-          {/* FINANCIAL HEALTH INDEX & 5 PILLARS GAUGE */}
-          <DashboardSection>
-            <LazyInView minHeight={220} rootMargin="250px">
-              <HealthGauge />
-            </LazyInView>
-          </DashboardSection>
-
-          {/* LEVEL 3: OPERATIONAL ACTIVITY & BUDGET HEALTH (Cross-linked to CashFlowChart) */}
-          <DashboardSection className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-            <div className="lg:col-span-7">
-              <RecentTransactions onEditTransaction={onEditTransaction} />
-            </div>
-            <div className="lg:col-span-5">
               <BudgetHealthWidget
                 selectedCategory={selectedCategory}
                 onSelectCategory={setSelectedCategory}
               />
             </div>
-          </DashboardSection>
+          </StaggerItem>
 
-          {/* LEVEL 4: FINANCIAL COMMITMENTS & OBLIGATIONS */}
-          <LazyInView minHeight={240} rootMargin="250px">
-            <DashboardSection className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
-              <CashFlowRunwayCard />
+          {/* ROW 3: Compact Action Rail (QuickLog, Upcoming Bills, Recent Transactions) */}
+          <StaggerItem className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+            <div className="lg:col-span-12">
+              <QuickLogAndAnomalyWidget
+                onSelectCategoryFilter={setSelectedCategory}
+                onOpenFullAddModal={onOpenAddTx}
+              />
+            </div>
+            <div className="lg:col-span-5">
               <RecurringBillsCard />
-              <OwedSummaryWidget />
-            </DashboardSection>
-          </LazyInView>
+            </div>
+            <div className="lg:col-span-7">
+              <RecentTransactions onEditTransaction={onEditTransaction} />
+            </div>
+          </StaggerItem>
 
-          {/* LEVEL 5: AI FINANCIAL HEALTH ASSISTANT */}
-          <DashboardSection>
-            <LazyInView minHeight={200} rootMargin="250px">
-              <AIInsightsWidget />
-            </LazyInView>
-          </DashboardSection>
+          {/* COLLAPSIBLE / TABBED DEEP INSIGHTS BAND */}
+          <StaggerItem>
+            <div className="surface-card rounded-2xl overflow-hidden">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-3.5 bg-sunken/40 border-b border-line/70">
+                <button
+                  type="button"
+                  onClick={() => setDeepOpen((o) => !o)}
+                  className="flex items-center gap-2 text-left cursor-pointer group"
+                >
+                  <m.span
+                    animate={{ rotate: deepOpen ? 180 : 0 }}
+                    transition={reduced ? { duration: 0 } : SPRING_MICRO}
+                    className="inline-flex text-ink-3 group-hover:text-ink-1"
+                  >
+                    <ChevronDown className="w-4 h-4" />
+                  </m.span>
+                  <div>
+                    <h3 className="text-sm font-bold text-ink-1 leading-tight">
+                      Deep Insights
+                    </h3>
+                    <p className="text-[11px] text-ink-3">
+                      Calendar heatmap, category mix, health gauge, splits &amp; AI advisor
+                    </p>
+                  </div>
+                </button>
+
+                <SegmentedPill
+                  options={DEEP_INSIGHTS_TABS}
+                  value={deepTab}
+                  onChange={handleDeepTabSelect}
+                  layoutId="dashboard-deep-insights-tab"
+                  size="sm"
+                  ariaLabel="Deep Insights section"
+                />
+              </div>
+
+              <AnimatePresence initial={false}>
+                {deepOpen && (
+                  <m.div
+                    initial={reduced ? { opacity: 1 } : { opacity: 0, y: -8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={reduced ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                    transition={reduced ? { duration: 0 } : SPRING_FLUID}
+                    className="p-5"
+                  >
+                    {deepTab === 'heatmap' && (
+                      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <div className="lg:col-span-7">
+                          <CashflowCalendarHeatmap onOpenAddTx={onOpenAddTx} />
+                        </div>
+                        <div className="lg:col-span-5">
+                          <Suspense fallback={<Skeleton className="h-[340px] w-full rounded-2xl" />}>
+                            <CategoryExpenseChart />
+                          </Suspense>
+                        </div>
+                      </div>
+                    )}
+
+                    {deepTab === 'health' && (
+                      <div className="space-y-6">
+                        <HealthGauge />
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                          <CashFlowRunwayCard />
+                          <OwedSummaryWidget />
+                        </div>
+                      </div>
+                    )}
+
+                    {deepTab === 'ai' && <AIInsightsWidget />}
+                  </m.div>
+                )}
+              </AnimatePresence>
+            </div>
+          </StaggerItem>
         </div>
       )}
-    </DashboardShell>
+    </StaggerGrid>
   );
 };

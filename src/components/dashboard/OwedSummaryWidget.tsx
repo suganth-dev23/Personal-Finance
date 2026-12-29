@@ -79,7 +79,7 @@ export const OwedSummaryWidget: React.FC = () => {
       <div className="grid grid-cols-2 gap-3 p-3.5 bg-sunken rounded-2xl border border-line">
         <div>
           <div className="flex items-center gap-1.5 text-xs font-medium text-ink-3">
-            <ArrowDownLeft className="w-3.5 h-3.5 text-emerald-500" />
+            <ArrowDownLeft className="w-3.5 h-3.5 text-positive" />
             <span>You are owed</span>
           </div>
           <div className="mt-0.5">
@@ -128,7 +128,7 @@ export const OwedSummaryWidget: React.FC = () => {
                     <div className="w-6 h-6 rounded-xl bg-line text-ink-2 flex items-center justify-center font-semibold text-xs">
                       {contact.name.charAt(0).toUpperCase()}
                     </div>
-                    <span className="font-semibold text-ink-1 dark:text-slate-200 truncate">
+                    <span className="font-semibold text-ink-1 truncate">
                       {contact.name}
                     </span>
                   </div>
@@ -161,7 +161,7 @@ export const OwedSummaryWidget: React.FC = () => {
           className="pt-2.5 border-t border-line flex items-center justify-between text-xs text-ink-3 cursor-pointer hover:text-primary transition-colors min-h-[44px]"
         >
           <div className="flex items-center gap-1.5 min-w-0 truncate">
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 flex-shrink-0" />
+            <CheckCircle2 className="w-3.5 h-3.5 text-positive flex-shrink-0" />
             <span className="truncate">
               Recent: <span className="font-semibold text-ink-2">{contactMap.get(latestSettlement.contactId)?.name || 'Contact'}</span> settled <Money value={latestSettlement.amount} size="xs" />
             </span>

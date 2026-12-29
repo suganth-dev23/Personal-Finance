@@ -267,7 +267,7 @@ const InvestmentForm: React.FC<InvestmentFormProps> = ({
 
         {/* Form Error Alert */}
         {formError && (
-          <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs font-semibold text-rose-600 dark:text-rose-400">
+          <div className="p-3 rounded-xl bg-negative-tint border border-negative/30 text-xs font-semibold text-negative">
             {formError}
           </div>
         )}
@@ -376,7 +376,7 @@ const InvestmentForm: React.FC<InvestmentFormProps> = ({
           </div>
         </div>
         {parsedVal > 0 && (
-          <p className="text-xs text-emerald-600 dark:text-emerald-400 font-medium italic">
+          <p className="text-xs text-positive font-medium italic">
             Current Valuation: {numberToWordsINR(parsedVal)}
           </p>
         )}

@@ -11,6 +11,8 @@ export interface MoneyProps extends React.HTMLAttributes<HTMLSpanElement> {
   size?: MoneySize;
   compact?: boolean;
   blurPrivacy?: boolean;
+  /** Render currency symbol and decimal paise slightly smaller for crisp typographic hierarchy */
+  hero?: boolean;
 }
 
 export const Money: React.FC<MoneyProps> = ({
@@ -20,6 +22,7 @@ export const Money: React.FC<MoneyProps> = ({
   size = 'md',
   compact = false,
   blurPrivacy = false,
+  hero = false,
   className = '',
   ...props
 }) => {
@@ -65,6 +68,27 @@ export const Money: React.FC<MoneyProps> = ({
 
   const formattedAbs = formatINR(Math.abs(value), { compact, showSymbol: true });
 
+  const renderValue = () => {
+    if (!hero) return <span>{formattedAbs}</span>;
+    const hasSymbol = formattedAbs.startsWith('₹');
+    const body = hasSymbol ? formattedAbs.slice(1) : formattedAbs;
+    const dotIndex = !compact ? body.lastIndexOf('.') : -1;
+    const integerPart = dotIndex >= 0 ? body.slice(0, dotIndex) : body;
+    const decimalPart = dotIndex >= 0 ? body.slice(dotIndex) : '';
+
+    return (
+      <>
+        {hasSymbol && (
+          <span className="text-[0.72em] font-semibold text-ink-3 mr-[0.06em] select-none">₹</span>
+        )}
+        <span>{integerPart}</span>
+        {decimalPart && (
+          <span className="text-[0.72em] font-semibold text-ink-3">{decimalPart}</span>
+        )}
+      </>
+    );
+  };
+
   return (
     <span
       data-money="true"
@@ -72,7 +96,7 @@ export const Money: React.FC<MoneyProps> = ({
       {...props}
     >
       {signPrefix && <span className="mr-0.5 select-none">{signPrefix}</span>}
-      <span>{formattedAbs}</span>
+      {renderValue()}
     </span>
   );
 };

@@ -139,7 +139,7 @@ export const CloudSyncSection: React.FC<CloudSyncSectionProps> = ({
           </div>
 
           {syncError && (
-            <div className="p-2.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 rounded-xl text-xs text-rose-700 dark:text-rose-300 flex items-center gap-2">
+            <div className="p-2.5 bg-negative-tint border border-negative/30 rounded-xl text-xs text-negative flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{syncError}</span>
             </div>
@@ -147,7 +147,7 @@ export const CloudSyncSection: React.FC<CloudSyncSectionProps> = ({
 
           <div className="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-line">
             <div className="flex items-center gap-1.5 text-xs text-ink-3">
-              <Shield className="w-3.5 h-3.5 text-emerald-500" />
+              <Shield className="w-3.5 h-3.5 text-positive" />
               <span>
                 Drive folder: <code>appDataFolder</code>. AI API keys are stored locally &amp; never synced.
               </span>

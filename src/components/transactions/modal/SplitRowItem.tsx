@@ -78,8 +78,8 @@ export const SplitRowItem: React.FC<SplitRowItemProps> = ({
           }
           className={`px-2 py-1 rounded-xl text-xs font-bold transition-colors ${
             row.direction === 'they_owe_me'
-              ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
-              : 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
+              ? 'bg-positive-tint text-positive'
+              : 'bg-negative-tint text-negative'
           }`}
         >
           {row.direction === 'they_owe_me' ? 'Owes You' : 'You Owe'}
@@ -142,7 +142,7 @@ export const SplitRowItem: React.FC<SplitRowItemProps> = ({
           onClick={() => onRowChange(row.id, { settled: !row.settled })}
           className={`p-1.5 rounded-xl transition-colors ${
             row.settled
-              ? 'text-emerald-600 bg-emerald-100 dark:bg-emerald-950/60'
+              ? 'text-positive bg-positive-tint'
               : 'text-ink-3 hover:text-ink-1'
           }`}
           title={row.settled ? 'Mark as Pending' : 'Mark as Settled'}
@@ -158,7 +158,7 @@ export const SplitRowItem: React.FC<SplitRowItemProps> = ({
         <button
           type="button"
           onClick={() => onRemoveRow(row.id)}
-          className="p-1.5 rounded-xl text-ink-3 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+          className="p-1.5 rounded-xl text-ink-3 hover:text-negative hover:bg-negative-tint transition-colors"
           title="Remove split"
         >
           <Trash2 className="w-3.5 h-3.5" />

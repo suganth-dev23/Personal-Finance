@@ -15,8 +15,7 @@ export interface TransactionFiltersBarProps {
 
 const SELECT_CLS =
   'w-full py-1.5 px-2.5 bg-sunken border border-line rounded-xl text-xs font-medium text-ink-1 focus:outline-none';
-const ACTIVE_CHIP_CLS =
-  'bg-slate-900 text-white dark:bg-sunken dark:text-reward dark:border dark:border-reward/40 shadow-xs';
+const ACTIVE_CHIP_CLS = 'bg-ink-1 text-surface shadow-xs';
 const INACTIVE_CHIP_CLS = 'bg-sunken text-ink-2 hover:bg-line';
 
 const PAYMENT_METHODS = [
@@ -112,7 +111,7 @@ export const TransactionFiltersBar: React.FC<TransactionFiltersBarProps> = React
             type="button"
             onClick={() => applyFilter({ selectedType: selectedType === 'debit' ? 'all' : 'debit' })}
             className={`px-3 py-1.5 rounded-full font-semibold whitespace-nowrap transition-colors press ${
-              selectedType === 'debit' ? 'bg-negative text-white shadow-xs' : INACTIVE_CHIP_CLS
+              selectedType === 'debit' ? 'bg-negative text-surface shadow-xs' : INACTIVE_CHIP_CLS
             }`}
           >
             Expenses
@@ -122,8 +121,8 @@ export const TransactionFiltersBar: React.FC<TransactionFiltersBarProps> = React
             onClick={() => applyFilter({ selectedType: selectedType === 'credit' ? 'all' : 'credit' })}
             className={`px-3 py-1.5 rounded-full font-semibold whitespace-nowrap transition-colors press ${
               selectedType === 'credit'
-                ? 'bg-emerald-600 text-white shadow-xs'
-                : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 hover:bg-emerald-100'
+                ? 'bg-positive text-surface shadow-xs'
+                : 'bg-positive-tint text-positive hover:bg-positive/15'
             }`}
           >
             Income

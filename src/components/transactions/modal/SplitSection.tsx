@@ -1,7 +1,11 @@
 import React from 'react';
+import { AnimatePresence, m } from 'framer-motion';
 import { Check, Plus, Users, X } from 'lucide-react';
 import { Contact } from '../../../types/finance';
 import { Money } from '../../ui/Money';
+import { Switch } from '../../ui/Switch';
+import { SPRING_FLUID } from '../../../lib/motion-tokens';
+import { useReducedMotion } from '../../../hooks/useReducedMotion';
 import { SplitRowItem } from './SplitRowItem';
 import { MatchingRepaymentContact } from './types';
 import { SplitEditorController } from './useSplitEditor';
@@ -23,6 +27,8 @@ export const SplitSection: React.FC<SplitSectionProps> = ({
   onSaveAsSettlement,
   onDismissSettlementSuggestion,
 }) => {
+  const reduced = useReducedMotion();
+
   return (
     <>
       {/* Multi-Person Split Expense / IOU Section */}
@@ -35,19 +41,23 @@ export const SplitSection: React.FC<SplitSectionProps> = ({
             </span>
           </div>
 
-          <label className="relative inline-flex items-center cursor-pointer">
-            <input
-              type="checkbox"
-              checked={splits.isSplitEnabled}
-              onChange={(e) => splits.handleToggleSplitEnabled(e.target.checked)}
-              className="sr-only peer"
-            />
-            <div className="w-9 h-5 bg-sunken peer-focus:outline-none rounded-full peer dark:bg-line peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-line-input after:border after:rounded-full after:h-4 after:w-4 after:transition-transform dark:border-line peer-checked:bg-primary" />
-          </label>
+          <Switch
+            checked={splits.isSplitEnabled}
+            onChange={splits.handleToggleSplitEnabled}
+            size="sm"
+            ariaLabel="Split this expense across people"
+          />
         </div>
 
+        <AnimatePresence initial={false}>
         {splits.isSplitEnabled && (
-          <div className="mt-3 p-3.5 bg-sunken rounded-2xl border border-line space-y-3">
+          <m.div
+            initial={reduced ? { opacity: 1 } : { opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reduced ? { opacity: 0 } : { opacity: 0, y: -6 }}
+            transition={reduced ? { duration: 0 } : SPRING_FLUID}
+            className="mt-3 p-3.5 bg-sunken rounded-2xl border border-line space-y-3"
+          >
             {/* Auto Split Toggle & Add Controls */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-line">
               <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-ink-2">
@@ -152,7 +162,7 @@ export const SplitSection: React.FC<SplitSectionProps> = ({
             <div
               className={`p-2.5 rounded-xl text-xs flex items-center justify-between font-bold border ${
                 splits.isOverAllocated
-                  ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-400'
+                  ? 'bg-negative-tint border-negative/30 text-negative'
                   : 'bg-surface border-line text-ink-2'
               }`}
             >
@@ -176,7 +186,7 @@ export const SplitSection: React.FC<SplitSectionProps> = ({
               </span>
               <span>
                 {splits.isOverAllocated ? (
-                  <span className="text-rose-600 font-extrabold inline-flex items-center gap-1">
+                  <span className="text-negative font-extrabold inline-flex items-center gap-1">
                     Exceeds total by{' '}
                     <Money
                       value={splits.sumOfSplits - numAmount}
@@ -201,8 +211,9 @@ export const SplitSection: React.FC<SplitSectionProps> = ({
                 )}
               </span>
             </div>
-          </div>
+          </m.div>
         )}
+        </AnimatePresence>
       </div>
 
       {/* Inline Suggestion for Repayment Settlement */}

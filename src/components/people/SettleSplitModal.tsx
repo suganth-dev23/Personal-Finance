@@ -252,7 +252,7 @@ const SettleSplitForm: React.FC<SettleSplitFormProps> = ({
           </div>
 
           {remainingAfterSettlement > 0.01 && (
-            <div className="mt-2 p-2.5 rounded-xl bg-sunken/50 border border-warning/30 flex items-center gap-2 text-xs text-warning dark:text-warning font-numeric">
+            <div className="mt-2 p-2.5 rounded-xl bg-sunken/50 border border-warning/30 flex items-center gap-2 text-xs text-warning font-numeric">
               <AlertCircle className="w-3.5 h-3.5 flex-shrink-0 text-primary" />
               <span>
                 Partial settlement: <strong className="font-extrabold"><Money value={remainingAfterSettlement} size="xs" /></strong> will stay open as pending balance for {contact.name}.
@@ -313,7 +313,7 @@ const SettleSplitForm: React.FC<SettleSplitFormProps> = ({
             </span>
 
             {selectedTxId && (
-              <span className="px-2 py-0.5 rounded-lg bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-xs font-bold flex items-center gap-1">
+              <span className="px-2 py-0.5 rounded-lg bg-positive-tint text-positive text-xs font-bold flex items-center gap-1">
                 <Check className="w-3 h-3" />
                 <span>Connected</span>
               </span>
@@ -324,7 +324,7 @@ const SettleSplitForm: React.FC<SettleSplitFormProps> = ({
             /* Selected Transaction Banner */
             <div className="p-3.5 rounded-2xl bg-sunken border border-line shadow-xs flex items-center justify-between gap-3 text-xs">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-7 h-7 rounded-xl bg-emerald-600 text-white flex items-center justify-center flex-shrink-0">
+                <div className="w-7 h-7 rounded-xl bg-positive text-surface flex items-center justify-center flex-shrink-0">
                   <CheckCircle2 className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
@@ -341,7 +341,7 @@ const SettleSplitForm: React.FC<SettleSplitFormProps> = ({
               <button
                 type="button"
                 onClick={() => setSelectedTxId(null)}
-                className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-surface text-ink-2 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-bold transition-colors border border-line shadow-xs"
+                className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-surface text-ink-2 hover:text-negative hover:bg-negative-tint text-xs font-bold transition-colors border border-line shadow-xs"
               >
                 <Unlink className="w-3 h-3" />
                 <span>Change / Unlink</span>
@@ -417,7 +417,7 @@ const SettleSplitForm: React.FC<SettleSplitFormProps> = ({
                         onClick={() => handleSelectTransaction(tx)}
                         className={`p-2.5 rounded-xl border transition-colors cursor-pointer flex items-center justify-between gap-2 text-xs ${
                           isExact
-                            ? 'bg-emerald-50/80 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-700/80'
+                            ? 'bg-positive-tint border-positive/40'
                             : 'bg-surface border-line hover:border-line'
                         }`}
                       >
@@ -427,7 +427,7 @@ const SettleSplitForm: React.FC<SettleSplitFormProps> = ({
                               {tx.description}
                             </span>
                             {isExact && (
-                              <span className="px-1.5 py-0.2 rounded text-xs font-extrabold bg-emerald-600 text-white">
+                              <span className="px-1.5 py-0.2 rounded text-xs font-extrabold bg-positive text-surface">
                                 Exact Match
                               </span>
                             )}
@@ -467,7 +467,7 @@ const SettleSplitForm: React.FC<SettleSplitFormProps> = ({
               <button
                 type="button"
                 onClick={handleUnsettle}
-                className="flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+                className="flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-bold text-negative hover:bg-negative-tint transition-colors"
                 title="Mark this split as unsettled"
               >
                 <RotateCcw className="w-3.5 h-3.5" />

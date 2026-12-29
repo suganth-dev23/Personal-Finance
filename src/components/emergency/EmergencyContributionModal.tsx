@@ -93,7 +93,7 @@ export const EmergencyContributionModal: React.FC<EmergencyContributionModalProp
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {errorMessage && (
-          <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/40 rounded-xl text-xs text-rose-700 dark:text-rose-300 font-medium flex items-center gap-2">
+          <div className="p-3 bg-negative-tint border border-negative/25 rounded-xl text-xs text-negative font-medium flex items-center gap-2">
             <span>⚠️</span>
             <span>{errorMessage}</span>
           </div>
@@ -121,7 +121,7 @@ export const EmergencyContributionModal: React.FC<EmergencyContributionModalProp
               }}
               className={`py-2 px-3 rounded-xl text-sm font-bold transition-colors ${
                 type === 'deposit'
-                  ? 'bg-emerald-600 text-white shadow-sm'
+                  ? 'bg-positive text-surface shadow-sm'
                   : 'text-ink-2'
               }`}
             >
@@ -135,7 +135,7 @@ export const EmergencyContributionModal: React.FC<EmergencyContributionModalProp
               }}
               className={`py-2 px-3 rounded-xl text-sm font-bold transition-colors ${
                 type === 'withdrawal'
-                  ? 'bg-rose-500 text-white shadow-sm'
+                  ? 'bg-negative text-surface shadow-sm'
                   : 'text-ink-2'
               }`}
             >
@@ -166,11 +166,11 @@ export const EmergencyContributionModal: React.FC<EmergencyContributionModalProp
                 setErrorMessage(null);
               }}
               placeholder="0.00"
-              className="w-full rounded-xl border border-line bg-surface pl-8 pr-4 py-2.5 text-ink-1 font-bold text-lg font-numeric focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none"
+              className="w-full rounded-xl border border-line bg-surface pl-8 pr-4 py-2.5 text-ink-1 font-bold text-lg font-numeric focus:border-positive focus:ring-1 focus:ring-positive focus:outline-none"
             />
           </div>
           {parsedAmount > 0 && (
-            <p className="mt-1 text-xs text-emerald-600 dark:text-emerald-400 font-medium italic">
+            <p className="mt-1 text-xs text-positive font-medium italic">
               {numberToWordsINR(parsedAmount)}
             </p>
           )}
@@ -188,7 +188,7 @@ export const EmergencyContributionModal: React.FC<EmergencyContributionModalProp
             required
             value={date}
             onChange={e => setDate(e.target.value)}
-            className="w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-ink-1 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none"
+            className="w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-ink-1 focus:border-positive focus:ring-1 focus:ring-positive focus:outline-none"
           />
         </div>
 
@@ -202,7 +202,7 @@ export const EmergencyContributionModal: React.FC<EmergencyContributionModalProp
             value={note}
             onChange={e => setNote(e.target.value)}
             placeholder="e.g. Monthly allocation, medical urgent expense, bonus transfer"
-            className="w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-ink-1 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none"
+            className="w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-ink-1 focus:border-positive focus:ring-1 focus:ring-positive focus:outline-none"
           />
         </div>
 

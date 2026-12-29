@@ -13,6 +13,12 @@
  */
 :root {
   --app: #F7F6F3;          --surface: #FFFFFF;      --sunken: #F0EEEA;
+  --elevated: #FFFFFF;     --surface-glass: rgba(255, 255, 255, 0.82);
+  --glass-border: rgba(228, 225, 218, 0.75);
+  --specular-inset: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --shadow-card: 0 1px 2px rgba(20, 24, 31, 0.04), 0 4px 16px -4px rgba(20, 24, 31, 0.06);
+  --shadow-elevated: 0 12px 32px -8px rgba(20, 24, 31, 0.14), 0 2px 6px rgba(20, 24, 31, 0.05);
+  --ambient-top: radial-gradient(ellipse 80% 45% at 50% -10%, rgba(43, 79, 216, 0.06), transparent 65%);
   --line: #E4E1DA;         --line-input: #7D838D;
   --ink-1: #14181F;        --ink-2: #4B5563;        --ink-3: #5F6B7A;
   --primary: #2B4FD8;      --on-primary: #FFFFFF;   --primary-tint: #E8EDFF;
@@ -22,7 +28,13 @@
   --reward: #8F6410;       --reward-tint: #FFF6DD;  --reward-fill: #F5B742;
 }
 .dark {
-  --app: #0B0E14;          --surface: #131822;      --sunken: #171E2A;
+  --app: #0B0E14;          --surface: #131822;      --sunken: #101520;
+  --elevated: #171E2A;     --surface-glass: rgba(19, 24, 34, 0.78);
+  --glass-border: rgba(255, 255, 255, 0.08);
+  --specular-inset: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --shadow-elevated: 0 16px 40px -10px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --ambient-top: radial-gradient(ellipse 80% 45% at 50% -10%, rgba(143, 168, 255, 0.08), transparent 65%);
   --line: #202836;         --line-input: #66728D;
   --ink-1: #E8ECF4;        --ink-2: #A3AEC2;        --ink-3: #8591A8;
   --primary: #8FA8FF;      --on-primary: #0B0E14;   --primary-tint: #1B2547;
@@ -33,6 +45,7 @@
 }
 @theme inline {
   --color-app: var(--app);            --color-surface: var(--surface);    --color-sunken: var(--sunken);
+  --color-elevated: var(--elevated);
   --color-line: var(--line);          --color-line-input: var(--line-input);
   --color-ink-1: var(--ink-1);        --color-ink-2: var(--ink-2);        --color-ink-3: var(--ink-3);
   --color-primary: var(--primary);    --color-on-primary: var(--on-primary);  --color-primary-tint: var(--primary-tint);

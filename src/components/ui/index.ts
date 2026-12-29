@@ -14,4 +14,6 @@ export * from './EmptyState';
 export * from './Toast';
 export * from './AnimatedCurrency';
 export * from './SegmentedPill';
+export * from './MotionPrimitives';
+export * from './Switch';
 

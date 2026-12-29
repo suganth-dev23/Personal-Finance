@@ -104,7 +104,7 @@ const AIKeyForm: React.FC<AIKeyFormProps> = ({ onClose, onSuccess }) => {
   return (
     <form onSubmit={handleSave} className="p-5 overflow-y-auto space-y-4">
           {error && (
-            <div className="p-3 text-xs bg-rose-500/10 border border-rose-500/20 rounded-xl text-rose-600 dark:text-rose-400 font-medium">
+            <div className="p-3 text-xs bg-negative-tint border border-negative/20 rounded-xl text-negative font-medium">
               {error}
             </div>
           )}
@@ -141,14 +141,14 @@ const AIKeyForm: React.FC<AIKeyFormProps> = ({ onClose, onSuccess }) => {
                     }}
                     className={`p-3 rounded-xl text-left border transition-colors ${
                       isSelected
-                        ? 'border-emerald-500 bg-emerald-50/30 dark:bg-emerald-950/20 ring-1 ring-emerald-500/50'
-                        : 'border-line bg-sunken hover:border-slate-300 dark:hover:border-slate-700'
+                        ? 'border-positive bg-positive-tint ring-1 ring-positive/50'
+                        : 'border-line bg-sunken hover:border-line-input'
                     }`}
                   >
                     <div className="flex items-center justify-between">
                       <span className="font-bold text-xs text-ink-1">{meta.name}</span>
                       {pKey === 'gemini' && (
-                        <span className="text-xs font-extrabold px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-400">
+                        <span className="text-xs font-extrabold px-1.5 py-0.5 rounded-full bg-positive/15 text-positive">
                           FREE
                         </span>
                       )}
@@ -171,7 +171,7 @@ const AIKeyForm: React.FC<AIKeyFormProps> = ({ onClose, onSuccess }) => {
                 href={activeMeta.link}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-bold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1 shrink-0"
+                className="font-bold text-positive hover:underline flex items-center gap-1 shrink-0"
               >
                 <span>Get API Key</span>
                 <ExternalLink className="w-3 h-3" />
@@ -188,7 +188,7 @@ const AIKeyForm: React.FC<AIKeyFormProps> = ({ onClose, onSuccess }) => {
               id="ai-model-select"
               value={selectedModel}
               onChange={(e) => setSelectedModel(e.target.value)}
-              className="w-full px-3 py-2.5 bg-sunken border border-line rounded-xl text-xs font-medium text-ink-1 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+              className="w-full px-3 py-2.5 bg-sunken border border-line rounded-xl text-xs font-medium text-ink-1 focus:outline-none focus:border-positive focus:ring-1 focus:ring-positive"
             >
               {recommendedModels.map((m) => (
                 <option key={m.id} value={m.id}>
@@ -209,7 +209,7 @@ const AIKeyForm: React.FC<AIKeyFormProps> = ({ onClose, onSuccess }) => {
                   value={customModel}
                   onChange={(e) => setCustomModel(e.target.value)}
                   placeholder={`e.g. ${DEFAULT_AI_MODELS[provider]}`}
-                  className="w-full px-3 py-2 bg-sunken border border-line rounded-xl text-xs font-mono text-ink-1 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                  className="w-full px-3 py-2 bg-sunken border border-line rounded-xl text-xs font-mono text-ink-1 placeholder-ink-3 focus:outline-none focus:border-positive focus:ring-1 focus:ring-positive"
                 />
                 <p className="text-[11px] text-ink-3 mt-1">
                   Enter any active model ID supported by {activeMeta.name}. Leave blank to use default ({DEFAULT_AI_MODELS[provider]}).
@@ -233,7 +233,7 @@ const AIKeyForm: React.FC<AIKeyFormProps> = ({ onClose, onSuccess }) => {
                   if (error) setError(null);
                 }}
                 placeholder={`Paste your ${activeMeta.name} API Key...`}
-                className="w-full pl-9 pr-10 py-2.5 bg-sunken border border-line rounded-xl text-xs font-mono text-ink-1 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                className="w-full pl-9 pr-10 py-2.5 bg-sunken border border-line rounded-xl text-xs font-mono text-ink-1 placeholder-ink-3 focus:outline-none focus:border-positive focus:ring-1 focus:ring-positive"
               />
               <button
                 type="button"
@@ -261,7 +261,7 @@ const AIKeyForm: React.FC<AIKeyFormProps> = ({ onClose, onSuccess }) => {
           </label>
 
           {/* Privacy Note */}
-          <div className="flex items-center gap-2 p-2.5 rounded-xl bg-emerald-50/40 dark:bg-emerald-950/20 border border-emerald-100 dark:border-emerald-900/30 text-xs text-emerald-700 dark:text-emerald-400">
+          <div className="flex items-center gap-2 p-2.5 rounded-xl bg-positive-tint border border-positive/25 text-xs text-positive">
             <ShieldCheck className="w-4 h-4 shrink-0" />
             <span>Zero-Telemetry: Stored locally in your browser database only (not synced). Never sent to any DhanVeda servers.</span>
           </div>
@@ -301,7 +301,7 @@ export const AIKeyModal: React.FC<AIKeyModalProps> = ({ isOpen, onClose, onSucce
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs animate-fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fade-in"
       role="dialog"
       aria-modal="true"
       aria-labelledby="ai-key-modal-title"

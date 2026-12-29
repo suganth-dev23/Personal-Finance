@@ -5,6 +5,7 @@ import { useFinanceStore } from '../../../store/useFinanceStore';
 import { useToast } from '../../../context/ToastContext';
 import { generateSaltHex, hashPinWithSalt } from '../../../utils/crypto';
 import { PREF_KEYS, getPrefRaw, removePref, setPrefRaw } from '../../../utils/preferencesStorage';
+import { Switch } from '../../ui/Switch';
 
 export const SecuritySection: React.FC = () => {
   const { showToast } = useToast();
@@ -59,7 +60,7 @@ export const SecuritySection: React.FC = () => {
   };
 
   return (
-    <div className="bg-surface rounded-2xl p-6 shadow-sm border border-line space-y-5">
+    <div className="surface-card rounded-2xl p-6 space-y-5">
       <div className="flex items-center gap-3">
         <div className="p-2.5 rounded-xl bg-primary-tint text-primary shrink-0">
           <Shield className="w-5 h-5" />
@@ -73,7 +74,7 @@ export const SecuritySection: React.FC = () => {
       </div>
 
       {/* Auto-hide balances toggle */}
-      <label className="flex items-center justify-between gap-4 p-4 rounded-xl bg-sunken border border-line cursor-pointer">
+      <div className="flex items-center justify-between gap-4 p-4 rounded-xl surface-sunken">
         <div className="flex items-start gap-3">
           <EyeOff className="w-4 h-4 text-primary mt-0.5 shrink-0" />
           <div>
@@ -85,22 +86,21 @@ export const SecuritySection: React.FC = () => {
             </span>
           </div>
         </div>
-        <input
-          type="checkbox"
+        <Switch
           checked={autoHideOnBlur}
-          onChange={(e) => {
-            setAutoHideOnBlur(e.target.checked);
+          onChange={(checked) => {
+            setAutoHideOnBlur(checked);
             showToast(
               'info',
-              e.target.checked ? 'Auto-Hide Enabled' : 'Auto-Hide Disabled',
-              e.target.checked
+              checked ? 'Auto-Hide Enabled' : 'Auto-Hide Disabled',
+              checked
                 ? 'Balances will blur automatically when switching tabs.'
                 : 'Privacy Mode stays under manual control.'
             );
           }}
-          className="h-4 w-4 rounded-lg border-line text-primary focus:ring-primary shrink-0"
+          ariaLabel="Auto-hide balances when switching apps"
         />
-      </label>
+      </div>
 
       {/* Optional 4-digit PIN Lock */}
       <div className="p-4 rounded-xl bg-sunken border border-line space-y-3">

@@ -1,6 +1,7 @@
 import { generateId } from '../../utils/id';
 import React, { useState, useCallback, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { AnimatePresence } from 'framer-motion';
 import { ToastCard, ToastItem, ToastVariant } from './Toast';
 import { useFinanceStore } from '../../store/useFinanceStore';
 import { mapFinanceEventToFeedback } from '../../constants/feedbackManifest';
@@ -62,9 +63,11 @@ export const ToastProvider: React.FC<ToastProviderProps> = ({ children }) => {
       aria-live="polite"
       aria-atomic="true"
     >
-      {toasts.map(toast => (
-        <ToastCard key={toast.id} toast={toast} onDismiss={dismissToast} />
-      ))}
+      <AnimatePresence initial={false}>
+        {toasts.map(toast => (
+          <ToastCard key={toast.id} toast={toast} onDismiss={dismissToast} />
+        ))}
+      </AnimatePresence>
     </div>
   ) : null;
 

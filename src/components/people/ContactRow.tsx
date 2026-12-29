@@ -57,7 +57,7 @@ export const ContactRow: React.FC<ContactRowProps> = React.memo(function Contact
             className={`w-10 h-10 sm:w-12 sm:h-12 rounded-2xl font-black text-base sm:text-lg flex items-center justify-center border flex-shrink-0 ${
               isSettled
                 ? 'bg-sunken text-ink-2 border-line'
-                : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20'
+                : 'bg-positive-tint text-positive border-positive/20'
             }`}
           >
             {contact.name.charAt(0).toUpperCase()}
@@ -76,7 +76,7 @@ export const ContactRow: React.FC<ContactRowProps> = React.memo(function Contact
           {/* Balance Badge */}
           <div className="text-left sm:text-right">
             {isSettled ? (
-              <span className="px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 font-extrabold text-xs inline-flex items-center gap-1">
+              <span className="px-2.5 py-1 rounded-full bg-positive-tint text-positive font-extrabold text-xs inline-flex items-center gap-1">
                 <Money value={0} tone="neutral" size="sm" />
                 <span>(Square)</span>
               </span>

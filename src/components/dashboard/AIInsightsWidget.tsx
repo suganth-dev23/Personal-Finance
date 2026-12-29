@@ -70,14 +70,15 @@ export const AIInsightsWidget: React.FC = () => {
  </button>
  ) : (
  <span className="text-xs text-ink-3 font-medium flex items-center gap-1.5">
- <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+ <span className="w-2 h-2 rounded-full bg-positive"></span>
  <span>API key connected</span>
  </span>
  )}
 
  <button
+ type="button"
  onClick={() => setCurrentView('ai')}
- className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 font-semibold text-xs transition-colors shadow-xs active:scale-95 shrink-0"
+ className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-primary hover:opacity-95 text-on-primary font-semibold text-xs transition-opacity shadow-xs active:scale-95 shrink-0 cursor-pointer"
  >
  <span>{latestReport ? 'View full report' : 'Generate summary'}</span>
  <ArrowRight className="w-3.5 h-3.5" />

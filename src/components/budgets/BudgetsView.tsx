@@ -170,64 +170,88 @@ export const BudgetsView: React.FC = () => {
           </div>
         </div>
 
-        {/* GPU-Composited Master Progress Bar with Split-Track Overrun Support */}
+        {/* GPU-Composited Monthly Pacing Gauge with Day X of Y Needle & Split-Track Overrun */}
         <div className="mt-6 pt-5 border-t border-line">
           <div className="flex justify-between items-center text-xs text-ink-3 mb-2 font-medium font-numeric tabular-nums">
             <span>
               Spent: <AnimatedCurrency value={totalSpent} className="font-bold text-ink-1" />
             </span>
+            <span className="px-2 py-0.5 rounded-full bg-sunken border border-line text-[11px] font-bold text-ink-2">
+              Day {currentDay} of {totalDays} ({Math.round((daysPassed / totalDays) * 100)}% through month)
+            </span>
             <span>
               Limit: <AnimatedCurrency value={totalAllocated} className="font-bold text-ink-1" />
             </span>
           </div>
-          <div
-            role="progressbar"
-            aria-valuenow={aggregateMetrics.displayPercent}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-label="Overall monthly budget utilization"
-            className="relative h-3 w-full overflow-hidden rounded-full bg-sunken contain-paint"
-          >
-            {!aggregateMetrics.isOverBudget ? (
+          <div className="relative pt-5 pb-1">
+            {/* Animated Vertical Pace Needle positioned via GPU transform */}
+            <div className="absolute inset-x-0 top-0 bottom-0 pointer-events-none z-20 overflow-visible">
               <m.div
-                className="h-full w-full rounded-full will-change-transform"
-                style={{ originX: 0, backgroundColor: aggregateMetrics.statusColor }}
-                initial={{ scaleX: 0 }}
-                animate={{ scaleX: aggregateMetrics.clampedRatio }}
+                initial={{ x: '0%', opacity: 0 }}
+                animate={{ x: `${Math.min(100, Math.max(0, (daysPassed / totalDays) * 100))}%`, opacity: 1 }}
                 transition={SPRING_FLUID}
-              />
-            ) : (
-              <div className="flex h-full w-full items-center">
-                <div
-                  className="h-full overflow-hidden"
-                  style={{ flexGrow: aggregateMetrics.baseSplitRatio, flexBasis: 0 }}
-                >
-                  <m.div
-                    className="h-full w-full bg-[#1A73E8] will-change-transform"
-                    style={{ originX: 0 }}
-                    initial={{ scaleX: 0 }}
-                    animate={{ scaleX: 1 }}
-                    transition={SPRING_FLUID}
-                  />
+                className="w-full h-full flex items-start"
+              >
+                <div className="flex flex-col items-center -translate-x-1/2">
+                  <span className="text-[10px] font-extrabold font-numeric px-1.5 py-0.5 rounded-md bg-ink-1 text-app shadow-xs whitespace-nowrap leading-none">
+                    Day {currentDay}
+                  </span>
+                  <div className="w-[2px] h-5 bg-ink-1 rounded-full" />
                 </div>
-                <div
-                  className="z-10 h-full w-0.5 shrink-0 bg-surface"
-                  title="Original 100% Budget Limit"
+              </m.div>
+            </div>
+
+            <div
+              role="progressbar"
+              aria-valuenow={aggregateMetrics.displayPercent}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label="Overall monthly budget utilization"
+              className="relative h-3.5 w-full overflow-hidden rounded-full bg-sunken border border-line/60 contain-paint"
+            >
+              {!aggregateMetrics.isOverBudget ? (
+                <m.div
+                  className={`h-full w-full rounded-full will-change-transform ${
+                    aggregateMetrics.isNearLimit ? 'bg-warning' : 'bg-positive'
+                  }`}
+                  style={{ originX: 0 }}
+                  initial={{ scaleX: 0 }}
+                  animate={{ scaleX: aggregateMetrics.clampedRatio }}
+                  transition={SPRING_FLUID}
                 />
-                <div
-                  className="h-full overflow-hidden"
-                  style={{ flexGrow: aggregateMetrics.overrunSplitRatio, flexBasis: 0 }}
-                >
-                  <m.div
-                    className="h-full w-full bg-[#D93025] will-change-transform"
-                    style={{ originX: 0 }}
-                    initial={{ scaleX: 0 }}
-                    animate={{ scaleX: 1 }}
-                    transition={SPRING_BOUNCY}
+              ) : (
+                <div className="flex h-full w-full items-center">
+                  <div
+                    className="h-full overflow-hidden"
+                    style={{ flexGrow: aggregateMetrics.baseSplitRatio, flexBasis: 0 }}
+                  >
+                    <m.div
+                      className="h-full w-full bg-primary will-change-transform"
+                      style={{ originX: 0 }}
+                      initial={{ scaleX: 0 }}
+                      animate={{ scaleX: 1 }}
+                      transition={SPRING_FLUID}
+                    />
+                  </div>
+                  <div
+                    className="z-10 h-full w-0.5 shrink-0 bg-surface"
+                    title="Original 100% Budget Limit"
                   />
+                  <div
+                    className="h-full overflow-hidden"
+                    style={{ flexGrow: aggregateMetrics.overrunSplitRatio, flexBasis: 0 }}
+                  >
+                    <m.div
+                      className="h-full w-full bg-negative will-change-transform"
+                      style={{ originX: 0 }}
+                      initial={{ scaleX: 0 }}
+                      animate={{ scaleX: 1 }}
+                      transition={SPRING_BOUNCY}
+                    />
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </div>
 

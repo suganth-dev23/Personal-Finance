@@ -8,7 +8,7 @@ import { IconRenderer } from '../common/IconRenderer';
 import { Money } from '../ui/Money';
 
 import { Transaction } from '../../types/finance';
-import { useStaggerChildren } from '../../hooks/useStaggerChildren';
+import { StaggerGrid, StaggerItem } from '../ui/MotionPrimitives';
 
 interface RecentTransactionsProps {
   onEditTransaction?: (tx: Transaction) => void;
@@ -23,7 +23,6 @@ export const RecentTransactions: React.FC<RecentTransactionsProps> = ({ onEditTr
       setCurrentView: s.setCurrentView,
     }))
   );
-  const { containerRef, getChildStyle } = useStaggerChildren(40);
 
   // Sort descending (newest transaction first)
   const recentList = useMemo(() => {
@@ -46,7 +45,7 @@ export const RecentTransactions: React.FC<RecentTransactionsProps> = ({ onEditTr
   }, [contacts]);
 
   return (
-    <div className="bg-surface rounded-2xl p-4 sm:p-6 shadow-xs border border-line flex flex-col justify-between h-full">
+    <div className="surface-card rounded-2xl p-4 sm:p-6 flex flex-col justify-between h-full">
       <div>
         <div className="flex items-center justify-between mb-4">
           <div>
@@ -56,8 +55,9 @@ export const RecentTransactions: React.FC<RecentTransactionsProps> = ({ onEditTr
             <p className="text-xs text-ink-3">Latest entries across all accounts</p>
           </div>
           <button
+            type="button"
             onClick={() => setCurrentView('transactions')}
-            className="text-xs font-semibold text-primary hover:underline flex items-center gap-0.5 min-h-[44px]"
+            className="text-xs font-semibold text-primary hover:underline flex items-center gap-0.5 min-h-[44px] cursor-pointer"
           >
             <span>View all</span>
             <ChevronRight className="w-3.5 h-3.5" />
@@ -67,7 +67,7 @@ export const RecentTransactions: React.FC<RecentTransactionsProps> = ({ onEditTr
         {recentList.length === 0 ? (
           <p className="text-xs text-ink-3 py-6 text-center">No transactions found.</p>
         ) : (
-          <div ref={containerRef} className="divide-y divide-line">
+          <StaggerGrid className="divide-y divide-line">
             {recentList.map((tx, idx) => {
               const isCredit = tx.type === 'credit';
               const catInfo = categoryMap.get((tx.category || '').toLowerCase());
@@ -110,13 +110,13 @@ export const RecentTransactions: React.FC<RecentTransactionsProps> = ({ onEditTr
               }
 
               return (
-                <div
+                <StaggerItem
                   key={tx.id}
-                  style={getChildStyle(idx)}
+                  index={idx}
                   onClick={() => onEditTransaction?.(tx)}
-                  className={`py-3 flex items-center justify-between gap-3 rounded-2xl px-2 -mx-2 transition-colors animate-slide-up ${
+                  className={`py-3 flex items-center justify-between gap-3 rounded-2xl px-2 -mx-2 transition-colors ${
                     onEditTransaction
-                      ? 'cursor-pointer hover:bg-slate-50/80 dark:hover:bg-sunken/60 press'
+                      ? 'cursor-pointer hover:bg-sunken/70 press'
                       : ''
                   }`}
                   role={onEditTransaction ? 'button' : undefined}
@@ -155,8 +155,8 @@ export const RecentTransactions: React.FC<RecentTransactionsProps> = ({ onEditTr
                               isSplitSettled
                                 ? 'bg-sunken text-ink-3 line-through'
                                 : isTheyOweMe
-                                ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
-                                : 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
+                                ? 'bg-positive-tint text-positive'
+                                : 'bg-negative-tint text-negative'
                             }`}
                           >
                             {splitBadgeText}
@@ -173,10 +173,10 @@ export const RecentTransactions: React.FC<RecentTransactionsProps> = ({ onEditTr
                       size="sm"
                     />
                   </div>
-                </div>
+                </StaggerItem>
               );
             })}
-          </div>
+          </StaggerGrid>
         )}
       </div>
     </div>

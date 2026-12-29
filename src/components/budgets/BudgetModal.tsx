@@ -82,7 +82,7 @@ const BudgetForm: React.FC<BudgetFormProps> = ({
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
         {errorMessage && (
-          <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/40 rounded-xl text-xs text-rose-700 dark:text-rose-300 font-medium flex items-center gap-2">
+          <div className="p-3 bg-negative-tint border border-negative/25 rounded-xl text-xs text-negative font-medium flex items-center gap-2">
             <span>⚠️</span>
             <span>{errorMessage}</span>
           </div>
@@ -100,7 +100,7 @@ const BudgetForm: React.FC<BudgetFormProps> = ({
               setErrorMessage(null);
             }}
             disabled={!!initialBudget}
-            className="w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-ink-1 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none"
+            className="w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-ink-1 focus:border-positive focus:ring-1 focus:ring-positive focus:outline-none"
           >
             {categories.map(c => {
               const alreadyHasBudget = !initialBudget && existingBudgetCategories.has(c.name.toLowerCase());
@@ -135,11 +135,11 @@ const BudgetForm: React.FC<BudgetFormProps> = ({
                 setErrorMessage(null);
               }}
               placeholder="e.g. 12000"
-              className="w-full rounded-xl border border-line bg-surface pl-8 pr-4 py-2.5 text-ink-1 font-bold text-lg font-numeric focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none"
+              className="w-full rounded-xl border border-line bg-surface pl-8 pr-4 py-2.5 text-ink-1 font-bold text-lg font-numeric focus:border-positive focus:ring-1 focus:ring-positive focus:outline-none"
             />
           </div>
           {parsedLimit > 0 && (
-            <p className="mt-1 text-xs text-emerald-600 dark:text-emerald-400 font-medium italic">
+            <p className="mt-1 text-xs text-positive font-medium italic">
               {numberToWordsINR(parsedLimit)} / month
             </p>
           )}
@@ -159,7 +159,7 @@ const BudgetForm: React.FC<BudgetFormProps> = ({
                   setLimitAmount(preset.toString());
                   setErrorMessage(null);
                 }}
-                className="px-2.5 py-1 rounded-xl text-xs font-semibold bg-sunken hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-ink-2 hover:text-emerald-700 transition-colors font-numeric border border-line"
+                className="px-2.5 py-1 rounded-xl text-xs font-semibold bg-sunken hover:bg-positive-tint text-ink-2 hover:text-positive transition-colors font-numeric border border-line"
               >
                 <Money value={preset} size="xs" tone="neutral" sign="never" className="font-semibold text-inherit" />
               </button>

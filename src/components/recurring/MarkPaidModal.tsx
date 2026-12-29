@@ -92,7 +92,7 @@ const MarkPaidForm: React.FC<MarkPaidFormProps> = ({
         <div className="rounded-xl border border-line bg-sunken p-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-positive-tint text-positive border border-positive/20">
                 <Receipt className="h-5 w-5" />
               </div>
               <div>
@@ -140,11 +140,11 @@ const MarkPaidForm: React.FC<MarkPaidFormProps> = ({
               value={amountStr}
               onChange={e => setAmountStr(e.target.value)}
               placeholder="e.g. 2500"
-              className="w-full rounded-xl border border-line bg-sunken pl-8 pr-4 py-2.5 text-ink-1 font-bold text-lg font-numeric focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none"
+              className="w-full rounded-xl border border-line bg-sunken pl-8 pr-4 py-2.5 text-ink-1 font-bold text-lg font-numeric focus:border-positive focus:ring-1 focus:ring-positive focus:outline-none"
             />
           </div>
           {parsedAmount > 0 && (
-            <p className="mt-1 text-xs text-emerald-600 dark:text-emerald-400 font-medium italic">
+            <p className="mt-1 text-xs text-positive font-medium italic">
               {numberToWordsINR(parsedAmount)}
             </p>
           )}
@@ -163,7 +163,7 @@ const MarkPaidForm: React.FC<MarkPaidFormProps> = ({
               required
               value={paidDate}
               onChange={e => setPaidDate(e.target.value)}
-              className="w-full rounded-xl border border-line bg-sunken px-3.5 py-2 text-sm text-ink-1 font-numeric focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none"
+              className="w-full rounded-xl border border-line bg-sunken px-3.5 py-2 text-sm text-ink-1 font-numeric focus:border-positive focus:ring-1 focus:ring-positive focus:outline-none"
             />
           </div>
 
@@ -174,7 +174,7 @@ const MarkPaidForm: React.FC<MarkPaidFormProps> = ({
             <select
               value={paymentMethod}
               onChange={e => setPaymentMethod(e.target.value as PaymentMethod)}
-              className="w-full rounded-xl border border-line bg-sunken px-3.5 py-2 text-sm text-ink-1 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none"
+              className="w-full rounded-xl border border-line bg-sunken px-3.5 py-2 text-sm text-ink-1 focus:border-positive focus:ring-1 focus:ring-positive focus:outline-none"
             >
               {PAYMENT_METHODS.map(m => (
                 <option key={m} value={m}>
@@ -192,7 +192,7 @@ const MarkPaidForm: React.FC<MarkPaidFormProps> = ({
               type="checkbox"
               checked={recordInLedger}
               onChange={e => setRecordInLedger(e.target.checked)}
-              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 dark:border-slate-600 dark:bg-slate-700"
+              className="mt-0.5 h-4 w-4 rounded border-line-input bg-surface text-positive focus:ring-positive"
             />
             <div className="flex-1">
               <span className="text-sm font-semibold text-ink-1 flex items-center gap-1.5">
@@ -219,7 +219,7 @@ const MarkPaidForm: React.FC<MarkPaidFormProps> = ({
           <button
             type="submit"
             disabled={isSubmitting}
-            className={`inline-flex items-center gap-2 rounded-xl text-on-primary px-5 py-2.5 text-sm font-bold shadow-sm focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 dark:focus:ring-offset-slate-900 transition-colors active:scale-95 ${
+            className={`inline-flex items-center gap-2 rounded-xl text-on-primary px-5 py-2.5 text-sm font-bold shadow-sm focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-surface transition-colors active:scale-95 ${
               isSubmitting ? 'bg-ink-3/40 cursor-not-allowed opacity-50' : 'bg-primary hover:opacity-95'
             }`}
           >

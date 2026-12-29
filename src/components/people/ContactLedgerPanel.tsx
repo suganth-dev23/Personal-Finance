@@ -45,12 +45,12 @@ export const ContactLedgerPanel: React.FC<ContactLedgerPanelProps> = ({
   onDeleteContact,
 }) => {
   return (
-    <div className="border-t border-line bg-sunken/50 p-5 sm:p-6 space-y-5">
+    <div className="border-t border-line bg-sunken/40 p-5 sm:p-6 space-y-5">
       {/* Linked Transaction Splits */}
       <div className="space-y-3">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
           <h4 className="text-xs font-bold uppercase tracking-wider text-ink-3 flex items-center gap-1.5">
-            <Receipt className="w-3.5 h-3.5 text-emerald-600" />
+            <Receipt className="w-3.5 h-3.5 text-positive" />
             <span>Split Transactions ({splitEntries.length})</span>
           </h4>
           <span className="text-xs text-ink-3">
@@ -84,20 +84,20 @@ export const ContactLedgerPanel: React.FC<ContactLedgerPanelProps> = ({
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    {/* Quick One-Tap Tick Button */}
                     <button
+                      type="button"
                       onClick={() => onQuickTickSettle(tx, split, contact)}
-                      className={`w-8 h-8 rounded-xl flex items-center justify-center transition-colors flex-shrink-0 ${
+                      className={`w-8 h-8 rounded-xl flex items-center justify-center transition-colors flex-shrink-0 cursor-pointer ${
                         isSplitSettled
-                          ? 'bg-emerald-600 text-white shadow-xs'
-                          : 'border border-line text-ink-3 hover:border-emerald-500 hover:text-emerald-600'
+                          ? 'bg-positive text-white shadow-xs'
+                          : 'border border-line text-ink-3 hover:border-positive hover:text-positive'
                       }`}
                       title={isSplitSettled ? 'Mark as Unsettled' : 'One-tap Mark as Settled in Full'}
                     >
                       {isSplitSettled ? (
                         <Check className="w-4 h-4" />
                       ) : (
-                        <Circle className="w-4 h-4 text-slate-300 dark:text-slate-500" />
+                        <Circle className="w-4 h-4 text-line-input" />
                       )}
                     </button>
 
@@ -119,17 +119,16 @@ export const ContactLedgerPanel: React.FC<ContactLedgerPanelProps> = ({
                         <span
                           className={`font-semibold ${
                             split.direction === 'they_owe_me'
-                              ? 'text-emerald-600 dark:text-emerald-400'
-                              : 'text-rose-600 dark:text-rose-400'
+                              ? 'text-positive'
+                              : 'text-negative'
                           }`}
                         >
                           {split.direction === 'they_owe_me' ? 'They Owe' : 'You Owe'}
                         </span>
                       </div>
 
-                      {/* Linked Bank Transaction Indicator */}
                       {linkedTx && (
-                        <div className="flex items-center gap-1.5 mt-1 text-xs text-emerald-600 dark:text-emerald-400 font-bold">
+                        <div className="flex items-center gap-1.5 mt-1 text-xs text-positive font-bold">
                           <CheckCircle2 className="w-3 h-3 flex-shrink-0" />
                           <span className="truncate">
                             Linked: {linkedTx.description} (<Money value={linkedTx.amount} size="xs" />)
@@ -137,7 +136,6 @@ export const ContactLedgerPanel: React.FC<ContactLedgerPanelProps> = ({
                         </div>
                       )}
 
-                      {/* Partial Payment Indicator */}
                       {isPartial && (
                         <div className="flex items-center gap-1.5 mt-1 text-xs text-ink-3 font-bold">
                           <span>
@@ -161,26 +159,26 @@ export const ContactLedgerPanel: React.FC<ContactLedgerPanelProps> = ({
                       className={isSplitSettled ? 'line-through opacity-60' : ''}
                     />
 
-                    {/* Direct Connect / Settle Modal Button */}
                     <button
+                      type="button"
                       onClick={() => onOpenSettleSplit(contact, tx, split)}
-                      className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 shadow-xs ${
+                      className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 shadow-xs cursor-pointer ${
                         isSplitSettled || linkedTx
-                          ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900 border border-emerald-500/20'
-                          : 'bg-sunken text-ink-2 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 border border-line'
+                          ? 'bg-positive-tint text-positive border border-positive/25'
+                          : 'bg-sunken text-ink-2 hover:text-positive hover:bg-positive-tint border border-line'
                       }`}
                       title="Connect Repayment Bank Transaction"
                     >
-                      <LinkIcon className="w-3.5 h-3.5 text-emerald-600" />
+                      <LinkIcon className="w-3.5 h-3.5 text-positive" />
                       <span className="hidden sm:inline">
                         {isSplitSettled ? 'Linked' : 'Connect'}
                       </span>
                     </button>
 
-                    {/* Edit Split Pencil Icon */}
                     <button
+                      type="button"
                       onClick={() => onEditSplit(tx, split)}
-                      className="p-1.5 rounded-xl text-ink-3 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-sunken"
+                      className="p-1.5 rounded-xl text-ink-3 hover:text-ink-1 hover:bg-sunken cursor-pointer"
                       title="Edit Split Details"
                     >
                       <Edit3 className="w-3.5 h-3.5" />
@@ -198,13 +196,14 @@ export const ContactLedgerPanel: React.FC<ContactLedgerPanelProps> = ({
         <div className="space-y-2.5 pt-2 border-t border-line">
           <div className="flex items-center justify-between">
             <h4 className="text-xs font-bold uppercase tracking-wider text-ink-3 flex items-center gap-1.5">
-              <History className="w-3.5 h-3.5 text-emerald-600" />
+              <History className="w-3.5 h-3.5 text-positive" />
               <span>Recent Settlements ({contactSettlements.length})</span>
             </h4>
 
             <button
+              type="button"
               onClick={onViewHistory}
-              className="text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline"
+              className="text-xs font-bold text-primary hover:underline cursor-pointer"
             >
               View all in History →
             </button>
@@ -227,7 +226,7 @@ export const ContactLedgerPanel: React.FC<ContactLedgerPanelProps> = ({
                     <span className="text-xs text-ink-3">({formatDate(set.date)})</span>
 
                     {linkedTx && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.2 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-xs font-bold">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.2 rounded-lg bg-positive-tint text-positive text-xs font-bold">
                         <CheckCircle2 className="w-2.5 h-2.5" />
                         <span>Linked: {linkedTx.description}</span>
                       </span>
@@ -236,16 +235,18 @@ export const ContactLedgerPanel: React.FC<ContactLedgerPanelProps> = ({
 
                   <div className="flex items-center gap-1.5 self-end sm:self-auto">
                     <button
+                      type="button"
                       onClick={() => onEditSettlement(contact, set.amount, set)}
-                      className="text-ink-3 hover:text-emerald-600 p-1 rounded-lg transition-colors"
+                      className="text-ink-3 hover:text-positive p-1 rounded-lg transition-colors cursor-pointer"
                       title="Edit Settlement"
                     >
                       <Edit3 className="w-3 h-3" />
                     </button>
 
                     <button
+                      type="button"
                       onClick={() => onDeleteSettlement(set.id)}
-                      className="text-ink-3 hover:text-rose-600 p-1 rounded-lg transition-colors"
+                      className="text-ink-3 hover:text-negative p-1 rounded-lg transition-colors cursor-pointer"
                       title="Delete Settlement"
                     >
                       <Trash2 className="w-3 h-3" />
@@ -261,8 +262,9 @@ export const ContactLedgerPanel: React.FC<ContactLedgerPanelProps> = ({
       {/* Delete Contact Action */}
       <div className="pt-2 flex justify-end">
         <button
+          type="button"
           onClick={() => onDeleteContact(contact)}
-          className="text-xs font-semibold text-rose-600 hover:underline flex items-center gap-1"
+          className="text-xs font-semibold text-negative hover:underline flex items-center gap-1 cursor-pointer"
         >
           <Trash2 className="w-3 h-3" />
           <span>Delete Person &amp; Unlink Splits</span>

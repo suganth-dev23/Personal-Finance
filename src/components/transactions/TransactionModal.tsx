@@ -33,18 +33,21 @@ export interface TransactionModalProps {
   onClose: () => void;
   initialTransaction?: Transaction | null;
   initialContactId?: string;
+  initialTab?: TransactionTab;
 }
 
 interface TransactionFormProps {
   onClose: () => void;
   initialTransaction?: Transaction | null;
   initialContactId?: string;
+  initialTab?: TransactionTab;
 }
 
 const TransactionForm: React.FC<TransactionFormProps> = ({
   onClose,
   initialTransaction,
   initialContactId,
+  initialTab,
 }) => {
   const { showToast } = useToast();
   const {
@@ -79,7 +82,7 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
     initialTransaction ? initialTransaction.type : 'debit'
   );
   const [activeTab, setActiveTab] = useState<TransactionTab>(() =>
-    getInitialTab(initialTransaction)
+    initialTransaction ? getInitialTab(initialTransaction) : initialTab || 'expense'
   );
   const [category, setCategory] = useState<string>(
     () => initialTransaction?.category || 'Food & Dining'
@@ -329,6 +332,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   onClose,
   initialTransaction,
   initialContactId,
+  initialTab,
 }) => {
   const [hasBeenOpened, setHasBeenOpened] = useState(isOpen);
   if (isOpen && !hasBeenOpened) setHasBeenOpened(true);
@@ -337,7 +341,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
     <Sheet
       isOpen={isOpen}
       onClose={onClose}
-      title={initialTransaction ? 'Edit Transaction' : 'Add New Transaction'}
+      title={initialTransaction ? 'Edit Transaction' : initialTab === 'transfer' ? 'Internal Transfer' : 'Add New Transaction'}
       subtitle={
         initialTransaction
           ? 'Update transaction details'
@@ -346,10 +350,11 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
     >
       {hasBeenOpened && (
         <TransactionForm
-          key={initialTransaction?.id ?? initialContactId ?? 'new'}
+          key={initialTransaction?.id ?? initialContactId ?? initialTab ?? 'new'}
           onClose={onClose}
           initialTransaction={initialTransaction}
           initialContactId={initialContactId}
+          initialTab={initialTab}
         />
       )}
     </Sheet>

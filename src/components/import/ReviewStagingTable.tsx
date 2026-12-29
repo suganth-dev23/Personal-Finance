@@ -75,13 +75,13 @@ export const ReviewStagingTable: React.FC<ReviewStagingTableProps> = ({
             Total Parsed: <span className="font-bold font-numeric text-ink-1">{stagedList.length}</span>
           </div>
           <div className="w-px h-3 bg-line" />
-          <div className="text-emerald-600 dark:text-emerald-400 font-bold font-numeric">
+          <div className="text-positive font-bold font-numeric">
             {selectedCount} selected for import
           </div>
           {duplicateCount > 0 && (
             <>
               <div className="w-px h-3 bg-line" />
-              <div className="text-rose-500 font-bold flex items-center gap-1 font-numeric">
+              <div className="text-negative font-bold flex items-center gap-1 font-numeric">
                 <AlertTriangle className="w-3.5 h-3.5" />
                 <span>{duplicateCount} duplicates detected</span>
               </div>
@@ -124,7 +124,7 @@ export const ReviewStagingTable: React.FC<ReviewStagingTableProps> = ({
               onClick={handleBulkRemove}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors border ${
                 selectedCount > 0
-                  ? 'bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 text-rose-700 dark:text-rose-300 border-rose-200/80 cursor-pointer'
+                  ? 'bg-negative-tint hover:bg-negative/15 text-negative border-negative/30 cursor-pointer'
                   : 'bg-sunken text-ink-3 border-line opacity-50 cursor-not-allowed'
               }`}
               title={selectedCount === 0 ? 'Select rows to exclude in bulk' : `Exclude ${selectedCount} selected rows`}
@@ -148,7 +148,7 @@ export const ReviewStagingTable: React.FC<ReviewStagingTableProps> = ({
             <button
               type="button"
               onClick={handleDeselectDuplicates}
-              className="px-3 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/50 text-rose-700 dark:text-rose-300 text-xs font-bold transition-colors border border-rose-200/80 dark:border-rose-900/50"
+              className="px-3 py-1.5 rounded-xl bg-negative-tint hover:bg-negative/15 text-negative text-xs font-bold transition-colors border border-negative/30"
             >
               Deselect All {duplicateCount} Duplicates
             </button>
@@ -165,11 +165,11 @@ export const ReviewStagingTable: React.FC<ReviewStagingTableProps> = ({
                 <button
                   type="button"
                   onClick={handleToggleAll}
-                  className="text-ink-3 hover:text-slate-600 dark:hover:text-slate-200"
+                  className="text-ink-3 hover:text-ink-1"
                   title={selectedCount === stagedList.length && stagedList.length > 0 ? 'Deselect all' : 'Select all'}
                 >
                   {selectedCount === stagedList.length && stagedList.length > 0 ? (
-                    <CheckSquare className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                    <CheckSquare className="w-4 h-4 text-positive" />
                   ) : (
                     <Square className="w-4 h-4" />
                   )}

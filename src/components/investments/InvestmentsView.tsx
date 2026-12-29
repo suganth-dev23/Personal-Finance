@@ -15,12 +15,27 @@ import { EmptyState } from '../ui/EmptyState';
 import { LazyInView } from '../common/LazyInView';
 import { InvestmentModal } from './InvestmentModal';
 import { INDIAN_WEALTH_PALETTE } from '../../constants/theme';
-import { useStaggerChildren } from '../../hooks/useStaggerChildren';
-import { Button, Card, Money, Stat, Skeleton } from '../ui';
+import {
+  Button,
+  Card,
+  Money,
+  Stat,
+  Skeleton,
+  SegmentedPill,
+  type SegmentedPillOption,
+  StaggerGrid,
+  StaggerItem,
+} from '../ui';
 import { calculateInvestmentAnnualReturn } from '../../utils/investmentCalculations';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { useToast } from '../../context/ToastContext';
 import { syncMutualFundNavs } from '../../services/navService';
+
+type ReturnDisplayMode = 'absolute' | 'annualized';
+const RETURN_MODE_OPTIONS: SegmentedPillOption<ReturnDisplayMode>[] = [
+  { value: 'absolute', label: 'Absolute %' },
+  { value: 'annualized', label: 'XIRR / p.a.' },
+];
 
 const PortfolioAllocationChart = lazy(() =>
   import('./PortfolioAllocationChart').then((m) => ({ default: m.PortfolioAllocationChart }))
@@ -30,37 +45,37 @@ const WealthCompoundingSimulator = lazy(() =>
 );
 
 export const InvestmentsView: React.FC = () => {
- const { containerRef: assetGridRef, getChildStyle } = useStaggerChildren(50);
- const {
-   investments,
-   updateInvestment,
-   deleteInvestment,
- } = useFinanceStore(
-   useShallow((s) => ({
-     investments: s.investments,
-     updateInvestment: s.updateInvestment,
-     deleteInvestment: s.deleteInvestment,
-   }))
- );
- const {
-   totalInvestmentValue,
-   totalInvestedAmount,
-   totalInvestmentGainLoss,
-   totalInvestmentGainLossPct,
- } = useInvestmentMetrics();
+  const {
+    investments,
+    updateInvestment,
+    deleteInvestment,
+  } = useFinanceStore(
+    useShallow((s) => ({
+      investments: s.investments,
+      updateInvestment: s.updateInvestment,
+      deleteInvestment: s.deleteInvestment,
+    }))
+  );
+  const {
+    totalInvestmentValue,
+    totalInvestedAmount,
+    totalInvestmentGainLoss,
+    totalInvestmentGainLossPct,
+  } = useInvestmentMetrics();
 
- const safeTotalValue = Number.isFinite(totalInvestmentValue) ? totalInvestmentValue : 0;
- const safeTotalInvested = Number.isFinite(totalInvestedAmount) ? totalInvestedAmount : 0;
- const safeTotalGainLoss = Number.isFinite(totalInvestmentGainLoss) ? totalInvestmentGainLoss : 0;
- const safeTotalGainLossPct = Number.isFinite(totalInvestmentGainLossPct) ? totalInvestmentGainLossPct : 0;
- const { showToast } = useToast();
- const [investmentToDelete, setInvestmentToDelete] = useState<Investment | null>(null);
+  const safeTotalValue = Number.isFinite(totalInvestmentValue) ? totalInvestmentValue : 0;
+  const safeTotalInvested = Number.isFinite(totalInvestedAmount) ? totalInvestedAmount : 0;
+  const safeTotalGainLoss = Number.isFinite(totalInvestmentGainLoss) ? totalInvestmentGainLoss : 0;
+  const safeTotalGainLossPct = Number.isFinite(totalInvestmentGainLossPct) ? totalInvestmentGainLossPct : 0;
+  const { showToast } = useToast();
+  const [investmentToDelete, setInvestmentToDelete] = useState<Investment | null>(null);
 
- const [isModalOpen, setIsModalOpen] = useState(false);
- const [selectedInvestment, setSelectedInvestment] = useState<Investment | null>(null);
- const [filterType, setFilterType] = useState<string>('all');
- const [isMounted, setIsMounted] = useState(false);
- const [isSyncingNavs, setIsSyncingNavs] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedInvestment, setSelectedInvestment] = useState<Investment | null>(null);
+  const [filterType, setFilterType] = useState<string>('all');
+  const [returnMode, setReturnMode] = useState<ReturnDisplayMode>('absolute');
+  const [isMounted, setIsMounted] = useState(false);
+  const [isSyncingNavs, setIsSyncingNavs] = useState(false);
 
  useEffect(() => {
    const t = setTimeout(() => setIsMounted(true), 50);
@@ -190,8 +205,8 @@ export const InvestmentsView: React.FC = () => {
  <span
  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold font-numeric ${
  safeTotalGainLoss >= 0
- ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-500/20'
- : 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400 border border-rose-500/20'
+ ? 'bg-positive-tint text-positive border border-positive/25'
+ : 'bg-negative-tint text-negative border border-negative/25'
  }`}
  >
  {safeTotalGainLoss >= 0 ? '+' : ''}<AnimatedCurrency value={safeTotalGainLoss} /> ({safeTotalGainLossPct >= 0 ? '+' : ''}{safeTotalGainLossPct.toFixed(1)}%)
@@ -354,18 +369,17 @@ export const InvestmentsView: React.FC = () => {
  </span>
  </div>
 
- <div ref={assetGridRef} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+ <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
  {assetSegments.map((seg, idx) => (
+ <StaggerItem key={seg.type} index={idx}>
  <Card
- key={seg.type}
  variant="interactive"
  padding="md"
- style={getChildStyle(idx)}
  onClick={() => setFilterType(filterType === seg.type ? 'all' : seg.type)}
- className={`group rounded-2xl transition-[transform,box-shadow,border-color,background-color] duration-200 ease-out hover:-translate-y-1 hover:shadow-md active:translate-y-0 active:scale-[0.99] cursor-pointer animate-slide-up ${
+ className={`group rounded-2xl cursor-pointer ${
  filterType === seg.type
  ? '!border-reward ring-2 ring-reward/40 shadow-sm'
- : 'border-line hover:border-reward/60 dark:hover:border-reward/50 hover:shadow-reward/5'
+ : 'border-line hover:border-reward/60'
  }`}
  >
  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -395,8 +409,9 @@ export const InvestmentsView: React.FC = () => {
  </span>
  </div>
  </Card>
+ </StaggerItem>
  ))}
- </div>
+ </StaggerGrid>
  </div>
  )}
 
@@ -439,8 +454,15 @@ export const InvestmentsView: React.FC = () => {
  Track performance, SIP schedules, and valuations across brokers
  </p>
  </div>
- <div className="flex items-center gap-2 self-start sm:self-auto">
- <label className="text-xs text-ink-3 font-medium">Filter:</label>
+ <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+ <SegmentedPill
+   options={RETURN_MODE_OPTIONS}
+   value={returnMode}
+   onChange={setReturnMode}
+   layoutId="investments-return-mode"
+   size="sm"
+   ariaLabel="Return display mode"
+ />
  <select
  value={filterType}
  onChange={e => setFilterType(e.target.value)}
@@ -469,7 +491,7 @@ export const InvestmentsView: React.FC = () => {
  <th className="py-3 px-4">Platform</th>
  <th className="py-3 px-4 text-right">Invested</th>
  <th className="py-3 px-4 text-right">Current Value</th>
- <th className="py-3 px-4 text-right">Gain / Loss</th>
+ <th className="py-3 px-4 text-right">{returnMode === 'annualized' ? 'Annual Return' : 'Gain / Loss'}</th>
  <th className="py-3 px-4 text-center">Actions</th>
  </tr>
  </thead>
@@ -483,6 +505,8 @@ export const InvestmentsView: React.FC = () => {
  const isProfitable = gain >= 0;
 
  const annualMetric = calculateInvestmentAnnualReturn(inv);
+ const showAnnualPrimary = returnMode === 'annualized' && annualMetric !== null;
+ const annualPos = annualMetric ? annualMetric.rate >= 0 : isProfitable;
 
  return (
  <tr key={inv.id} className="hover:bg-sunken/60 transition-colors">
@@ -490,7 +514,7 @@ export const InvestmentsView: React.FC = () => {
  <div>
  <p>{inv.name}</p>
  {inv.sipAmount && (
- <p className="text-xs text-emerald-600 dark:text-emerald-400 font-normal font-numeric">
+ <p className="text-xs text-positive font-normal font-numeric">
  SIP: <Money value={inv.sipAmount} size="xs" tone="positive" />/mo {inv.sipDay ? `(Day ${inv.sipDay})` : ''}
  </p>
  )}
@@ -517,11 +541,24 @@ export const InvestmentsView: React.FC = () => {
 
  <td className="py-3.5 px-4 text-right whitespace-nowrap font-numeric">
  <div className="flex flex-col items-end gap-0.5">
+ {showAnnualPrimary && annualMetric ? (
+ <>
  <span
  className={`inline-flex items-center gap-0.5 px-2 py-0.5 rounded-lg text-xs font-semibold ${
- isProfitable
- ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400'
- : 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400'
+ annualPos ? 'bg-positive-tint text-positive' : 'bg-negative-tint text-negative'
+ }`}
+ >
+ {annualMetric.label}: {annualPos ? '+' : ''}{annualMetric.rate.toFixed(1)}% p.a.
+ </span>
+ <span className="text-xs text-ink-3 font-medium">
+ {isProfitable ? '+' : ''}{safeGainPct.toFixed(1)}% (<Money value={gain} sign="always" tone={isProfitable ? 'positive' : 'negative'} size="xs" />)
+ </span>
+ </>
+ ) : (
+ <>
+ <span
+ className={`inline-flex items-center gap-0.5 px-2 py-0.5 rounded-lg text-xs font-semibold ${
+ isProfitable ? 'bg-positive-tint text-positive' : 'bg-negative-tint text-negative'
  }`}
  >
  {isProfitable ? '+' : ''}{safeGainPct.toFixed(1)}% (<Money value={gain} sign="always" tone={isProfitable ? 'positive' : 'negative'} size="xs" />)
@@ -531,21 +568,25 @@ export const InvestmentsView: React.FC = () => {
  {annualMetric.label}: {annualMetric.rate >= 0 ? '+' : ''}{annualMetric.rate.toFixed(1)}% p.a.
  </span>
  )}
+ </>
+ )}
  </div>
  </td>
 
  <td className="py-3.5 px-4 text-center whitespace-nowrap">
  <div className="flex items-center justify-center gap-1.5">
  <button
+ type="button"
  onClick={() => handleEdit(inv)}
- className="flex h-8 w-8 items-center justify-center rounded-xl border border-line text-ink-3 hover:bg-sunken hover:text-ink-1 transition-colors"
+ className="flex h-8 w-8 items-center justify-center rounded-xl border border-line text-ink-3 hover:bg-sunken hover:text-ink-1 transition-colors cursor-pointer"
  title="Edit Valuation"
  >
  <Edit3 className="w-3.5 h-3.5" />
  </button>
  <button
+ type="button"
  onClick={() => setInvestmentToDelete(inv)}
- className="flex h-8 w-8 items-center justify-center rounded-xl border border-line text-ink-3 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+ className="flex h-8 w-8 items-center justify-center rounded-xl border border-line text-ink-3 hover:text-negative hover:bg-negative-tint transition-colors cursor-pointer"
  title="Delete Holding"
  >
  <Trash2 className="w-3.5 h-3.5" />

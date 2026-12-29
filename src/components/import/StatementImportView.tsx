@@ -21,10 +21,14 @@ import { flagDuplicates } from '../../utils/deduplicator';
 import { sanitizeDateString, getTodayString } from '../../utils/date';
 import { roundCurrency } from '../../utils/currency';
 import { getCustomAutoRules, suggestCategory } from '../../utils/categoryMatcher';
+import { m } from 'framer-motion';
 import { ReviewStagingTable } from './ReviewStagingTable';
 import { AutoRuleManagerModal } from './AutoRuleManagerModal';
+import { SPRING_MICRO, SPRING_ROLL } from '../../lib/motion-tokens';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 
 export const StatementImportView: React.FC = () => {
+  const reduced = useReducedMotion();
  const {
    transactions,
    categories,
@@ -258,8 +262,52 @@ export const StatementImportView: React.FC = () => {
 
  return (
  <div className="space-y-6 max-w-7xl mx-auto pb-16">
- {/* Hero Overview: Mineral Card with Gold Import Highlight */}
- <div className="relative overflow-hidden rounded-2xl bg-surface text-ink-1 p-6 sm:p-8 border border-line shadow-sm">
+ {/* 3-Step Visual Stepper */}
+ {(() => {
+   const currentStep = successMessage ? 3 : stagedList ? 2 : 1;
+   const steps = [
+     { num: 1, label: 'Upload Statement', desc: 'CSV or PDF file' },
+     { num: 2, label: 'Review & Dedupe', desc: 'Verify & categorize' },
+     { num: 3, label: 'Imported', desc: 'Saved to vault' },
+   ];
+   return (
+     <div className="surface-card rounded-2xl p-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+       {steps.map((step, i) => {
+         const done = currentStep > step.num;
+         const active = currentStep === step.num;
+         return (
+           <React.Fragment key={step.num}>
+             <div className="flex items-center gap-3 min-w-0">
+               <span
+                 className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-extrabold shrink-0 border transition-colors ${
+                   done
+                     ? 'bg-positive text-white border-positive'
+                     : active
+                     ? 'bg-primary text-on-primary border-primary'
+                     : 'bg-sunken text-ink-3 border-line'
+                 }`}
+               >
+                 {done ? <CheckCircle2 className="w-4 h-4" /> : step.num}
+               </span>
+               <div className="min-w-0">
+                 <p className={`text-xs font-bold leading-tight truncate ${active || done ? 'text-ink-1' : 'text-ink-3'}`}>
+                   {step.label}
+                 </p>
+                 <p className="text-[11px] text-ink-3 truncate">{step.desc}</p>
+               </div>
+             </div>
+             {i < steps.length - 1 && (
+               <div className={`hidden sm:block flex-1 h-[2px] rounded-full ${done ? 'bg-positive' : 'bg-line'}`} />
+             )}
+           </React.Fragment>
+         );
+       })}
+     </div>
+   );
+ })()}
+
+ {/* Hero Overview */}
+ <div className="relative overflow-hidden rounded-2xl surface-card text-ink-1 p-6 sm:p-8">
  <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-reward-fill to-transparent opacity-80" />
  <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
  <div>
@@ -271,16 +319,12 @@ export const StatementImportView: React.FC = () => {
  STATEMENT IMPORT ENGINE
  </span>
  </div>
- <p className="text-xs text-ink-3 mb-1">
- Bank &amp; UPI Statement Parser
- </p>
+ <p className="text-xs text-ink-3 mb-1">Bank &amp; UPI Statement Parser</p>
  <div className="flex items-baseline gap-3">
  <h2 className="text-3xl sm:text-4xl font-black font-numeric tracking-tight text-ink-1">
  Statement Center
  </h2>
- <span className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">
- zero server upload
- </span>
+ <span className="text-sm font-semibold text-positive">zero server upload</span>
  </div>
  <p className="mt-2 text-xs text-ink-3">
  Private web-worker statement extraction for HDFC, SBI, ICICI, Axis, Kotak, GPay, PhonePe &amp; Paytm
@@ -289,16 +333,18 @@ export const StatementImportView: React.FC = () => {
 
  <div className="flex flex-wrap items-center gap-3">
  <button
+ type="button"
  onClick={() => setIsAutoRuleModalOpen(true)}
- className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-sunken hover:bg-line text-ink-2 border border-line text-xs sm:text-sm font-bold transition-colors"
+ className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-sunken hover:bg-line text-ink-2 border border-line text-xs sm:text-sm font-bold transition-colors cursor-pointer"
  title="Manage keyword and regex auto-categorization rules"
  >
  <SlidersHorizontal className="w-4 h-4 text-primary" />
  <span>Auto-Rules</span>
  </button>
  <button
+ type="button"
  onClick={handleDownloadSampleCSV}
- className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-sunken hover:bg-line text-ink-2 border border-line text-xs sm:text-sm font-bold transition-colors"
+ className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-sunken hover:bg-line text-ink-2 border border-line text-xs sm:text-sm font-bold transition-colors cursor-pointer"
  title="Download a test CSV statement to verify parsing"
  >
  <Download className="w-4 h-4 text-reward" />
@@ -309,52 +355,37 @@ export const StatementImportView: React.FC = () => {
 
  {/* 4-column summary strip */}
  <div className="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-3 pt-6 border-t border-line">
- <div className="rounded-2xl bg-sunken p-3.5 border border-line/60">
+ <div className="rounded-2xl surface-sunken p-3.5">
  <span className="text-xs text-ink-3">Formats Supported</span>
  <p className="text-lg font-bold font-numeric text-ink-1 mt-0.5">CSV &amp; PDF</p>
  </div>
- <div className="rounded-2xl bg-sunken p-3.5 border border-line/60">
+ <div className="rounded-2xl surface-sunken p-3.5">
  <span className="text-xs text-ink-3">Privacy Architecture</span>
- <p className="text-lg font-bold font-numeric text-emerald-600 dark:text-emerald-400 mt-0.5">100% Client-Side</p>
+ <p className="text-lg font-bold font-numeric text-positive mt-0.5">100% Client-Side</p>
  </div>
- <div className="rounded-2xl bg-sunken p-3.5 border border-line/60">
+ <div className="rounded-2xl surface-sunken p-3.5">
  <span className="text-xs text-ink-3">Parser Pipeline</span>
- <p className="text-lg font-bold font-numeric text-teal-600 dark:text-teal-400 mt-0.5">Web Worker</p>
+ <p className="text-lg font-bold font-numeric text-primary mt-0.5">Web Worker</p>
  </div>
- <div className="rounded-2xl bg-sunken p-3.5 border border-line/60">
+ <div className="rounded-2xl surface-sunken p-3.5">
  <span className="text-xs text-ink-3">Duplicate Check</span>
  <p className="text-lg font-bold font-numeric text-ink-1 mt-0.5">Active Hash</p>
  </div>
  </div>
  </div>
 
- {/* Section Header */}
- <div className="flex items-center justify-between">
- <div>
- <h3 className="text-lg font-bold text-ink-1 tracking-tight">
- Upload Bank Statement
- </h3>
- <p className="text-xs text-ink-3">
- Drag &amp; drop your statement document or click to browse
- </p>
- </div>
- <span className="text-xs font-semibold text-ink-3">
- CSV / PDF supported
- </span>
- </div>
-
  {/* Success Notification */}
  {successMessage && (
- <div className="p-4 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl flex items-center gap-3 text-sm text-emerald-600 dark:text-emerald-400 font-bold">
- <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+ <div className="p-4 bg-positive-tint border border-positive/30 rounded-2xl flex items-center gap-3 text-sm text-positive font-bold">
+ <CheckCircle2 className="w-5 h-5 text-positive" />
  <span>{successMessage} Redirecting to transaction history...</span>
  </div>
  )}
 
  {/* Parse Error Alert */}
  {parseError && (
- <div className="p-4 bg-rose-500/10 border border-rose-500/30 rounded-2xl flex items-start gap-3 text-xs text-rose-600 dark:text-rose-300 font-medium">
- <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5 text-rose-500" />
+ <div className="p-4 bg-negative-tint border border-negative/30 rounded-2xl flex items-start gap-3 text-xs text-negative font-medium">
+ <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5 text-negative" />
  <div>
  <span className="font-bold">Parsing Error: </span>
  {parseError}
@@ -362,9 +393,11 @@ export const StatementImportView: React.FC = () => {
  </div>
  )}
 
- {/* Drop Zone Area */}
+ {/* Drop Zone Area with spring drag-over scale */}
  {!stagedList && (
- <div
+ <m.div
+ animate={isDragging && !reduced ? { scale: 1.02 } : { scale: 1 }}
+ transition={SPRING_MICRO}
  onDragOver={e => {
  e.preventDefault();
  setIsDragging(true);
@@ -374,8 +407,8 @@ export const StatementImportView: React.FC = () => {
  onClick={() => fileInputRef.current?.click()}
  className={`border-2 border-dashed rounded-2xl p-10 sm:p-14 text-center cursor-pointer transition-colors duration-200 ${
  isDragging
- ? 'border-emerald-500 bg-emerald-50/40 dark:bg-emerald-950/20 scale-[1.01]'
- : 'border-line bg-surface hover:border-emerald-500 shadow-sm'
+ ? 'border-primary bg-primary-tint/50'
+ : 'border-line surface-card hover:border-primary/60'
  }`}
  >
  <input
@@ -386,11 +419,11 @@ export const StatementImportView: React.FC = () => {
  className="hidden"
  />
 
- <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 flex items-center justify-center mx-auto text-emerald-600 dark:text-emerald-400 transition-transform group-hover:scale-110">
+ <div className="w-16 h-16 rounded-2xl bg-primary-tint flex items-center justify-center mx-auto text-primary">
  {parsing ? (
- <RefreshCw className="w-8 h-8 text-emerald-600 dark:text-emerald-400 animate-spin" />
+ <RefreshCw className="w-8 h-8 text-primary animate-spin" />
  ) : (
- <UploadCloud className="w-8 h-8 text-emerald-600 dark:text-emerald-400" />
+ <UploadCloud className="w-8 h-8 text-primary" />
  )}
  </div>
 
@@ -409,16 +442,18 @@ export const StatementImportView: React.FC = () => {
  <span>{Math.round((pdfProgress.page / pdfProgress.totalPages) * 100)}%</span>
  </div>
  <div
- className="w-full bg-sunken h-2 rounded-full overflow-hidden p-0.5"
+ className="w-full bg-sunken h-2 rounded-full overflow-hidden p-0.5 border border-line"
  role="progressbar"
  aria-valuenow={Math.round((pdfProgress.page / pdfProgress.totalPages) * 100)}
  aria-valuemin={0}
  aria-valuemax={100}
  aria-label="PDF statement parsing progress"
  >
- <div
- className="bg-emerald-500 h-full rounded-full transition-[width] duration-200"
- style={{ width: `${(pdfProgress.page / pdfProgress.totalPages) * 100}%` }}
+ <m.div
+ className="bg-primary h-full w-full rounded-full origin-left"
+ initial={{ scaleX: 0 }}
+ animate={{ scaleX: Math.min(1, pdfProgress.page / Math.max(1, pdfProgress.totalPages)) }}
+ transition={SPRING_ROLL}
  />
  </div>
  </div>
@@ -430,28 +465,28 @@ export const StatementImportView: React.FC = () => {
 
  <div className="flex flex-wrap items-center justify-center gap-3 mt-6">
  <span className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl bg-sunken text-ink-2 border border-line">
- <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+ <FileSpreadsheet className="w-3.5 h-3.5 text-positive" />
  <span>CSV Statements</span>
  </span>
  <span className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl bg-sunken text-ink-2 border border-line">
- <FileText className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
+ <FileText className="w-3.5 h-3.5 text-primary" />
  <span>PDF Statements (Web Worker)</span>
  </span>
  </div>
- </div>
+ </m.div>
  )}
 
  {/* Review & Fix Staging Screen */}
  {stagedList && (
  <div className="space-y-4">
- <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-surface p-6 rounded-2xl border border-line shadow-sm">
+ <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 surface-card p-6 rounded-2xl">
  <div className="flex items-center gap-3.5">
- <div className="p-3 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+ <div className="p-3 rounded-2xl bg-positive-tint text-positive">
  <FileCheck className="w-6 h-6" />
  </div>
  <div>
  <h3 className="text-base sm:text-lg font-bold text-ink-1">
- Review & Fix Transactions: <span className="text-emerald-600 dark:text-emerald-400">{fileName}</span>
+ Review &amp; Fix Transactions: <span className="text-positive">{fileName}</span>
  </h3>
  <p className="text-xs text-ink-3 mt-0.5">
  Verify dates, categories, and amounts before finalizing import
@@ -463,7 +498,7 @@ export const StatementImportView: React.FC = () => {
  <button
  type="button"
  onClick={() => setStagedList(null)}
- className="px-4 py-2.5 rounded-xl text-xs font-semibold text-ink-2 hover:bg-sunken transition-colors"
+ className="px-4 py-2.5 rounded-xl text-xs font-semibold text-ink-2 hover:bg-sunken transition-colors cursor-pointer"
  >
  Cancel / Upload Another
  </button>
@@ -471,9 +506,9 @@ export const StatementImportView: React.FC = () => {
  <button
  type="button"
  onClick={handleFinalImport}
- className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-primary hover:opacity-95 text-on-primary shadow-xs text-xs sm:text-sm font-extrabold shadow-sm transition-colors active:scale-95"
+ className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-primary hover:opacity-95 text-on-primary shadow-xs text-xs sm:text-sm font-extrabold transition-opacity active:scale-95 cursor-pointer"
  >
- <span>Commit & Import Selected</span>
+ <span>Commit &amp; Import Selected</span>
  <ArrowRight className="w-4 h-4" />
  </button>
  </div>

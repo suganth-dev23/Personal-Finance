@@ -11,6 +11,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useToast } from '../../../context/ToastContext';
 import { useFinanceStore } from '../../../store/useFinanceStore';
 import type { MotionPreference } from '../../../store/types';
+import { Switch } from '../../ui/Switch';
 
 const MOTION_OPTIONS: ReadonlyArray<{
   value: MotionPreference;
@@ -68,16 +69,8 @@ export const AppearanceSection: React.FC = () => {
     setMotionPref(targetPref);
   };
 
-  const handlePrivacyToggle = () => {
-    setPrivacyMode((prev) => !prev);
-  };
-
-  const handleCalmModeToggle = () => {
-    setCalmMode((prev) => !prev);
-  };
-
   return (
-    <div className="bg-surface rounded-2xl p-6 shadow-sm border border-line space-y-4">
+    <div className="surface-card rounded-2xl p-6 space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="p-2.5 rounded-xl bg-primary-tint text-primary shrink-0">
@@ -107,10 +100,10 @@ export const AppearanceSection: React.FC = () => {
               key={option.value}
               type="button"
               onClick={() => handleMotionChange(option.value)}
-              className={`p-4 rounded-2xl border text-left transition-[color,background-color,border-color,box-shadow] press ${
+              className={`p-4 rounded-2xl border text-left transition-colors press cursor-pointer ${
                 isSelected
                   ? 'border-primary/70 bg-primary-tint ring-1 ring-primary/30 shadow-xs'
-                  : 'border-line bg-sunken hover:border-line-input'
+                  : 'border-line surface-sunken hover:border-line-input'
               }`}
             >
               <div className="flex items-center justify-between mb-1.5">
@@ -136,8 +129,7 @@ export const AppearanceSection: React.FC = () => {
           Privacy &amp; Focus Preferences
         </h4>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {/* Privacy Mode Toggle */}
-          <div className="p-4 rounded-2xl border border-line bg-sunken flex items-start justify-between gap-4">
+          <div className="p-4 rounded-2xl surface-sunken flex items-start justify-between gap-4">
             <div className="space-y-1 pr-2">
               <div className="flex items-center gap-2">
                 {privacyMode ? (
@@ -151,26 +143,14 @@ export const AppearanceSection: React.FC = () => {
                 Blur all monetary amounts on screen for privacy when sharing.
               </p>
             </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={privacyMode}
-              aria-label="Toggle Privacy Mode"
-              onClick={handlePrivacyToggle}
-              className={`press relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary ${
-                privacyMode ? 'bg-primary' : 'bg-line'
-              }`}
-            >
-              <span
-                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
-                  privacyMode ? 'translate-x-5' : 'translate-x-0'
-                }`}
-              />
-            </button>
+            <Switch
+              checked={privacyMode}
+              onChange={(next) => setPrivacyMode(next)}
+              ariaLabel="Toggle Privacy Mode"
+            />
           </div>
 
-          {/* Calm Mode Toggle */}
-          <div className="p-4 rounded-2xl border border-line bg-sunken flex items-start justify-between gap-4">
+          <div className="p-4 rounded-2xl surface-sunken flex items-start justify-between gap-4">
             <div className="space-y-1 pr-2">
               <div className="flex items-center gap-2">
                 <Sparkles className={`w-4 h-4 ${calmMode ? 'text-primary' : 'text-ink-2'}`} />
@@ -180,22 +160,11 @@ export const AppearanceSection: React.FC = () => {
                 Suppress confetti and celebration particles for a tranquil experience.
               </p>
             </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={calmMode}
-              aria-label="Toggle Calm Mode"
-              onClick={handleCalmModeToggle}
-              className={`press relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary ${
-                calmMode ? 'bg-primary' : 'bg-line'
-              }`}
-            >
-              <span
-                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
-                  calmMode ? 'translate-x-5' : 'translate-x-0'
-                }`}
-              />
-            </button>
+            <Switch
+              checked={calmMode}
+              onChange={(next) => setCalmMode(next)}
+              ariaLabel="Toggle Calm Mode"
+            />
           </div>
         </div>
 

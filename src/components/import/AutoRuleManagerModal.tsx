@@ -227,7 +227,7 @@ const AutoRuleManagerContent: React.FC<AutoRuleManagerContentProps> = ({
           </div>
 
           {error && (
-            <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl flex items-start gap-2 text-xs text-rose-600 dark:text-rose-400 font-semibold">
+            <div className="p-3 bg-negative-tint border border-negative/30 rounded-xl flex items-start gap-2 text-xs text-negative font-semibold">
               <ShieldAlert className="w-4 h-4 flex-shrink-0 mt-0.5" />
               <span>{error}</span>
             </div>
@@ -326,7 +326,7 @@ const AutoRuleManagerContent: React.FC<AutoRuleManagerContentProps> = ({
         {/* Live Simulator / Rule Tester */}
         <div className="p-4 bg-sunken/60 rounded-2xl border border-line space-y-2">
           <div className="flex items-center gap-2 text-xs font-bold text-ink-1">
-            <TestTube2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+            <TestTube2 className="w-4 h-4 text-positive" />
             <span>Test Your Rules Live</span>
           </div>
           <input
@@ -406,7 +406,7 @@ const AutoRuleManagerContent: React.FC<AutoRuleManagerContentProps> = ({
                       onClick={() => handleToggleRule(rule.id)}
                       className={`text-xs px-2.5 py-1 rounded-xl font-bold transition-colors border ${
                         rule.enabled
-                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60'
+                          ? 'bg-positive-tint text-positive border-positive/30'
                           : 'bg-sunken text-ink-3 border-line'
                       }`}
                     >
@@ -415,7 +415,7 @@ const AutoRuleManagerContent: React.FC<AutoRuleManagerContentProps> = ({
                     <button
                       type="button"
                       onClick={() => handleDeleteRule(rule.id)}
-                      className="p-1.5 rounded-xl text-ink-3 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+                      className="p-1.5 rounded-xl text-ink-3 hover:text-negative hover:bg-negative-tint transition-colors"
                       title="Delete rule"
                     >
                       <Trash2 className="w-3.5 h-3.5" />

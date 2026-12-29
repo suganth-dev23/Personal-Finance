@@ -46,14 +46,14 @@ export const GoogleSyncSetupModal: React.FC<GoogleSyncSetupModalProps> = ({
  <Sheet isOpen={isOpen} onClose={onClose} title="Google Drive Cloud Sync Setup" maxWidth="2xl">
  <div className="space-y-5 text-sm text-ink-2">
  {/* Intro */}
- <div className="p-4 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 rounded-xl flex items-start gap-3">
- <Cloud className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+ <div className="p-4 bg-positive-tint border border-positive/30 rounded-xl flex items-start gap-3">
+ <Cloud className="w-5 h-5 text-positive shrink-0 mt-0.5" />
  <div className="text-xs space-y-1">
- <p className="font-bold text-emerald-900 dark:text-emerald-200">
+ <p className="font-bold text-positive">
  Private Peer-to-Cloud Sync (Zero External Servers)
  </p>
- <p className="text-emerald-700 dark:text-emerald-400/90 leading-relaxed">
- DhanVeda syncs directly to a private hidden folder in your own Google Drive (<code className="font-mono bg-emerald-100 dark:bg-emerald-900/50 px-1 py-0.5 rounded">appDataFolder</code>). It is completely invisible in normal Drive and cannot be accessed by third parties.
+ <p className="text-ink-2 leading-relaxed">
+ DhanVeda syncs directly to a private hidden folder in your own Google Drive (<code className="font-mono bg-positive/10 text-ink-1 px-1 py-0.5 rounded">appDataFolder</code>). It is completely invisible in normal Drive and cannot be accessed by third parties.
  </p>
  </div>
  </div>
@@ -133,7 +133,7 @@ export const GoogleSyncSetupModal: React.FC<GoogleSyncSetupModalProps> = ({
  onClick={handleCopyOrigin}
  className="flex items-center gap-1 px-2 py-1 bg-surface hover:bg-line text-ink-2 rounded text-xs font-sans font-bold shrink-0 transition-colors border border-line"
  >
- {copiedOrigin ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
+ {copiedOrigin ? <Check className="w-3 h-3 text-positive" /> : <Copy className="w-3 h-3" />}
  <span>{copiedOrigin ? 'Copied' : 'Copy'}</span>
  </button>
  </div>
@@ -163,7 +163,7 @@ export const GoogleSyncSetupModal: React.FC<GoogleSyncSetupModalProps> = ({
 
  <div className="flex items-center justify-between pt-2">
  <div className="flex items-center gap-1.5 text-xs text-ink-3">
- <ShieldCheck className="w-4 h-4 text-emerald-500" />
+ <ShieldCheck className="w-4 h-4 text-positive" />
  <span>Free &amp; permanent for personal use</span>
  </div>
 
@@ -171,7 +171,7 @@ export const GoogleSyncSetupModal: React.FC<GoogleSyncSetupModalProps> = ({
  <button
  type="button"
  onClick={onClose}
- className="px-3.5 py-2 text-xs font-bold text-ink-2 hover:text-slate-900 dark:hover:text-white"
+ className="px-3.5 py-2 text-xs font-bold text-ink-2 hover:text-ink-1"
  >
  Cancel
  </button>

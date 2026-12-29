@@ -155,16 +155,16 @@ export const SetupChecklistCard: React.FC<SetupChecklistCardProps> = ({ onOpenAd
           aria-valuemin={0}
           aria-valuemax={100}
           aria-label="Setup checklist completion"
-          className="h-full bg-gradient-to-r from-emerald-500 to-reward-fill transition-[width] duration-500 rounded-full"
-          style={{ width: `${percent}%` }}
+          className="h-full w-full origin-left bg-gradient-to-r from-positive to-reward-fill transition-transform duration-500 rounded-full will-change-transform"
+          style={{ transform: `scaleX(${Math.min(1, Math.max(0, percent / 100))})` }}
         />
       </div>
 
       {/* Items list or Celebratory state */}
       {allCompleted ? (
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-ink-1">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4 rounded-xl bg-positive-tint border border-positive/25 text-ink-1">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 shrink-0">
+            <div className="p-2 rounded-xl bg-positive/15 text-positive shrink-0">
               <CheckCircle2 className="w-5 h-5" />
             </div>
             <div>
@@ -195,7 +195,7 @@ export const SetupChecklistCard: React.FC<SetupChecklistCardProps> = ({ onOpenAd
               <div className="flex items-start gap-2.5 min-w-0">
                 <span className="mt-0.5 shrink-0">
                   {item.isCompleted ? (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                    <CheckCircle2 className="w-4 h-4 text-positive" />
                   ) : (
                     <Circle className="w-4 h-4 text-ink-3" />
                   )}

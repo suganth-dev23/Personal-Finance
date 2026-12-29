@@ -58,7 +58,7 @@ export const PeopleToolbar: React.FC<PeopleToolbarProps> = ({
               className={`px-2.5 py-1 rounded-xl font-bold transition-colors whitespace-nowrap ${
                 filterType === 'all'
                   ? 'bg-surface text-ink-1 shadow-xs'
-                  : 'text-ink-3 hover:text-slate-900 dark:hover:text-white'
+                  : 'text-ink-3 hover:text-ink-1'
               }`}
             >
               All Friends
@@ -67,8 +67,8 @@ export const PeopleToolbar: React.FC<PeopleToolbarProps> = ({
               onClick={() => onFilterChange('they_owe_me')}
               className={`px-2.5 py-1 rounded-xl font-bold transition-colors whitespace-nowrap ${
                 filterType === 'they_owe_me'
-                  ? 'bg-emerald-600 text-white shadow-xs'
-                  : 'text-ink-3 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-positive text-surface shadow-xs'
+                  : 'text-ink-3 hover:text-ink-1'
               }`}
             >
               Owes You
@@ -77,8 +77,8 @@ export const PeopleToolbar: React.FC<PeopleToolbarProps> = ({
               onClick={() => onFilterChange('i_owe_them')}
               className={`px-2.5 py-1 rounded-xl font-bold transition-colors whitespace-nowrap ${
                 filterType === 'i_owe_them'
-                  ? 'bg-rose-600 text-white shadow-xs'
-                  : 'text-ink-3 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-negative text-surface shadow-xs'
+                  : 'text-ink-3 hover:text-ink-1'
               }`}
             >
               You Owe
@@ -87,8 +87,8 @@ export const PeopleToolbar: React.FC<PeopleToolbarProps> = ({
               onClick={() => onFilterChange('settled')}
               className={`px-2.5 py-1 rounded-xl font-bold transition-colors whitespace-nowrap ${
                 filterType === 'settled'
-                  ? 'bg-indigo-600 text-white shadow-xs'
-                  : 'text-ink-3 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-primary text-on-primary shadow-xs'
+                  : 'text-ink-3 hover:text-ink-1'
               }`}
             >
               Settled

@@ -163,12 +163,12 @@ export class AppErrorBoundary extends Component<Props, State> {
         role="alert"
         aria-live="assertive"
         className={`w-full flex items-center justify-center p-4 ${
-          isRoot ? 'min-h-screen bg-slate-900 text-slate-100' : 'min-h-[400px] py-12'
+          isRoot ? 'min-h-screen bg-app text-ink-1' : 'min-h-[400px] py-12'
         }`}
       >
         <div className="w-full max-w-lg bg-surface text-ink-1 rounded-2xl border border-line shadow-lg p-6 sm:p-8 space-y-6">
           <div className="flex items-start gap-4">
-            <div className="p-3 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 shrink-0">
+            <div className="p-3 rounded-xl bg-negative-tint text-negative shrink-0">
               <AlertOctagon className="w-8 h-8" />
             </div>
             <div>
@@ -224,7 +224,7 @@ export class AppErrorBoundary extends Component<Props, State> {
             <button
               type="button"
               onClick={() => this.setState({ showResetConfirm: true })}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/30 text-xs font-bold transition-colors cursor-pointer ml-auto"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-negative-tint hover:bg-negative/20 text-negative border border-negative/30 text-xs font-bold transition-colors cursor-pointer ml-auto"
             >
               <Trash2 className="w-4 h-4" />
               Reset App Data
@@ -234,7 +234,7 @@ export class AppErrorBoundary extends Component<Props, State> {
           {/* Reset App Data Confirmation Dialog */}
           {showResetConfirm && (
             <div className="pt-4 border-t border-line space-y-3 animate-slide-up">
-              <p className="text-xs font-semibold text-rose-600 dark:text-rose-400">
+              <p className="text-xs font-semibold text-negative">
                 Type <span className="font-mono font-bold uppercase underline">RESET</span> below to permanently clear local data and start fresh:
               </p>
               <div className="flex items-center gap-2">
@@ -243,14 +243,14 @@ export class AppErrorBoundary extends Component<Props, State> {
                   value={confirmText}
                   onChange={(e) => this.setState({ confirmText: e.target.value })}
                   placeholder="Type RESET"
-                  className="flex-1 px-3 py-2 text-xs rounded-xl bg-sunken border border-line text-ink-1 focus:outline-none focus:ring-2 focus:ring-rose-500 font-mono"
+                  className="flex-1 px-3 py-2 text-xs rounded-xl bg-sunken border border-line text-ink-1 focus:outline-none focus:ring-2 focus:ring-negative font-mono"
                   autoFocus
                 />
                 <button
                   type="button"
                   onClick={this.handleConfirmReset}
                   disabled={isResetting || confirmText.trim().toUpperCase() !== 'RESET'}
-                  className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold disabled:opacity-50 transition-colors cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-negative hover:opacity-90 text-surface text-xs font-bold disabled:opacity-50 transition-colors cursor-pointer"
                 >
                   {isResetting ? 'Wiping...' : 'Confirm Reset'}
                 </button>

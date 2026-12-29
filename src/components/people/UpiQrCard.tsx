@@ -30,10 +30,10 @@ export const UpiQrCard: React.FC<UpiQrCardProps> = ({
   const viewSize = size + quiet * 2;
 
   return (
-    <div className="p-4 rounded-xl bg-sunken border border-line flex flex-col sm:flex-row items-center gap-4">
+    <div className="p-4 rounded-2xl surface-card flex flex-col sm:flex-row items-center gap-4">
       {qrMatrix && (
         <div
-          className="p-2 bg-white rounded-xl border border-line shrink-0"
+          className="p-2.5 bg-white rounded-xl border border-line shadow-xs shrink-0"
           aria-label={`UPI QR Code for ${name}`}
         >
           <svg

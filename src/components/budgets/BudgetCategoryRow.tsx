@@ -62,15 +62,15 @@ export const BudgetCategoryRow: React.FC<BudgetCategoryRowProps> = React.memo(
         whileHover={{ y: -1.5 }}
         whileTap={{ scale: 0.99 }}
         onClick={() => onSelectCategory?.(item.name)}
-        className={`group rounded-2xl border bg-surface transition-colors ${
+        className={`group rounded-2xl border surface-card transition-colors ${
           onSelectCategory ? 'cursor-pointer' : ''
         } ${compact ? 'p-3.5' : 'p-4 sm:p-5'} ${
           isSelected
             ? 'border-primary ring-2 ring-primary/25'
             : metrics.isOverBudget
-            ? 'border-[#D93025]/45 hover:border-[#D93025]/80'
+            ? 'border-negative/45 hover:border-negative/80'
             : metrics.isNearLimit
-            ? 'border-[#FA903E]/45 hover:border-[#FA903E]/80'
+            ? 'border-warning/45 hover:border-warning/80'
             : 'border-line hover:border-primary/40'
         }`}
       >
@@ -172,8 +172,10 @@ export const BudgetCategoryRow: React.FC<BudgetCategoryRowProps> = React.memo(
         >
           {!metrics.isOverBudget ? (
             <m.div
-              className="h-full w-full rounded-full will-change-transform"
-              style={{ originX: 0, backgroundColor: metrics.statusColor }}
+              className={`h-full w-full rounded-full will-change-transform ${
+                metrics.isNearLimit ? 'bg-warning' : 'bg-positive'
+              }`}
+              style={{ originX: 0 }}
               initial={{ scaleX: 0 }}
               animate={{ scaleX: metrics.clampedRatio }}
               transition={SPRING_FLUID}
@@ -185,7 +187,7 @@ export const BudgetCategoryRow: React.FC<BudgetCategoryRowProps> = React.memo(
                 style={{ flexGrow: metrics.baseSplitRatio, flexBasis: 0 }}
               >
                 <m.div
-                  className="h-full w-full bg-[#1A73E8] will-change-transform"
+                  className="h-full w-full bg-primary will-change-transform"
                   style={{ originX: 0 }}
                   initial={{ scaleX: 0 }}
                   animate={{ scaleX: 1 }}
@@ -201,7 +203,7 @@ export const BudgetCategoryRow: React.FC<BudgetCategoryRowProps> = React.memo(
                 style={{ flexGrow: metrics.overrunSplitRatio, flexBasis: 0 }}
               >
                 <m.div
-                  className="h-full w-full bg-[#D93025] will-change-transform"
+                  className="h-full w-full bg-negative will-change-transform"
                   style={{ originX: 0 }}
                   initial={{ scaleX: 0 }}
                   animate={{ scaleX: 1 }}
@@ -216,7 +218,7 @@ export const BudgetCategoryRow: React.FC<BudgetCategoryRowProps> = React.memo(
         <div className="mt-2 flex items-center justify-between gap-2 text-xs text-ink-3 font-numeric tabular-nums">
           {metrics.isOverBudget ? (
             <div className="flex items-center justify-between w-full gap-2 flex-wrap">
-              <span className="font-semibold text-[#D93025]">
+              <span className="font-semibold text-negative">
                 Over budget by <AnimatedCurrency value={metrics.overrunAmount} />
               </span>
               {onRebalance && (
@@ -244,15 +246,15 @@ export const BudgetCategoryRow: React.FC<BudgetCategoryRowProps> = React.memo(
               </span>
               {isPacingFast ? (
                 <span
-                  className="font-medium text-[#FA903E]"
+                  className="font-medium text-warning"
                   title={`Projected spend by month-end: ₹${projectedSpend}`}
                 >
                   Pacing high · Proj <AnimatedCurrency value={projectedSpend} compact />
                 </span>
               ) : metrics.isNearLimit ? (
-                <span className="font-medium text-[#FA903E]">Near ceiling</span>
+                <span className="font-medium text-warning">Near ceiling</span>
               ) : (
-                <span className="font-medium text-[#81C995]">On track</span>
+                <span className="font-medium text-positive">On track</span>
               )}
             </div>
           )}

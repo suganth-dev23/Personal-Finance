@@ -64,7 +64,7 @@ export const BudgetHealthWidget: React.FC<BudgetHealthWidgetProps> = React.memo(
     );
 
     return (
-      <div className="bg-surface rounded-2xl p-4 sm:p-6 shadow-xs border border-line flex flex-col justify-between h-full">
+      <div className="surface-card rounded-2xl p-4 sm:p-6 flex flex-col justify-between h-full">
         <div>
           <div className="flex items-center justify-between mb-4">
             <div>
@@ -89,9 +89,9 @@ export const BudgetHealthWidget: React.FC<BudgetHealthWidgetProps> = React.memo(
           {/* Perceptual Status Summary Banner */}
           {allItems.length > 0 && (
             summary.overBudgetCount > 0 ? (
-              <div className="mb-4 p-3 bg-[#D93025]/10 border border-[#D93025]/30 rounded-xl flex items-start gap-2.5">
-                <AlertCircle className="w-4 h-4 text-[#D93025] shrink-0 mt-0.5" />
-                <div className="text-xs text-[#D93025]">
+              <div className="mb-4 p-3 bg-negative-tint border border-negative/30 rounded-xl flex items-start gap-2.5">
+                <AlertCircle className="w-4 h-4 text-negative shrink-0 mt-0.5" />
+                <div className="text-xs text-negative">
                   <span className="font-semibold">
                     {summary.overBudgetCount}{' '}
                     {summary.overBudgetCount === 1 ? 'category' : 'categories'} over limit
@@ -100,9 +100,9 @@ export const BudgetHealthWidget: React.FC<BudgetHealthWidgetProps> = React.memo(
                 </div>
               </div>
             ) : summary.nearLimitCount > 0 ? (
-              <div className="mb-4 p-3 bg-[#FA903E]/10 border border-[#FA903E]/30 rounded-xl flex items-start gap-2.5">
-                <AlertCircle className="w-4 h-4 text-[#FA903E] shrink-0 mt-0.5" />
-                <div className="text-xs text-[#FA903E]">
+              <div className="mb-4 p-3 bg-warning-tint border border-warning/30 rounded-xl flex items-start gap-2.5">
+                <AlertCircle className="w-4 h-4 text-warning shrink-0 mt-0.5" />
+                <div className="text-xs text-warning">
                   <span className="font-semibold">
                     {summary.nearLimitCount}{' '}
                     {summary.nearLimitCount === 1 ? 'category' : 'categories'} approaching ceiling
@@ -111,9 +111,9 @@ export const BudgetHealthWidget: React.FC<BudgetHealthWidgetProps> = React.memo(
                 </div>
               </div>
             ) : (
-              <div className="mb-4 p-3 bg-[#81C995]/15 border border-[#81C995]/30 rounded-xl flex items-center gap-2">
-                <CheckCircle className="w-4 h-4 text-[#81C995]" />
-                <span className="text-xs font-medium text-[#0B7A55] dark:text-[#81C995]">
+              <div className="mb-4 p-3 bg-positive-tint border border-positive/30 rounded-xl flex items-center gap-2">
+                <CheckCircle className="w-4 h-4 text-positive" />
+                <span className="text-xs font-medium text-positive">
                   All categories within healthy limits
                 </span>
               </div>

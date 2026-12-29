@@ -34,11 +34,11 @@ export const StagingTableRow: React.FC<StagingTableRowProps> = React.memo(
           <button
             type="button"
             onClick={() => onToggleSelect(row.tempId)}
-            className="text-ink-3 hover:text-slate-600 dark:hover:text-slate-200"
+            className="text-ink-3 hover:text-ink-1"
             aria-label={row.selected ? 'Deselect row' : 'Select row'}
           >
             {row.selected ? (
-              <CheckSquare className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              <CheckSquare className="w-4 h-4 text-positive" />
             ) : (
               <Square className="w-4 h-4" />
             )}
@@ -77,8 +77,8 @@ export const StagingTableRow: React.FC<StagingTableRowProps> = React.memo(
             onChange={(e) => onUpdateRow(row.tempId, { type: e.target.value as TransactionType })}
             className={`py-1 px-2 rounded-lg text-xs font-bold border transition-colors ${
               row.type === 'credit'
-                ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60'
-                : 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60'
+                ? 'bg-positive-tint text-positive border-positive/30'
+                : 'bg-negative-tint text-negative border-negative/30'
             }`}
           >
             <option value="debit">Debit (Expense)</option>
@@ -145,7 +145,7 @@ export const StagingTableRow: React.FC<StagingTableRowProps> = React.memo(
           <button
             type="button"
             onClick={() => onRemoveRow(row.tempId)}
-            className="p-1 rounded-lg text-ink-3 hover:text-rose-600 dark:hover:text-rose-400 transition-colors"
+            className="p-1 rounded-lg text-ink-3 hover:text-negative transition-colors"
             title="Exclude Row"
             aria-label="Exclude Row"
           >

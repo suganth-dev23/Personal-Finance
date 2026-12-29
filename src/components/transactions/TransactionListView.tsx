@@ -3,7 +3,6 @@ import { useShallow } from 'zustand/react/shallow';
 import { useFinanceStore } from '../../store/useFinanceStore';
 import { Transaction } from '../../types/finance';
 import { getTodayString } from '../../utils/date';
-import { useStaggerChildren } from '../../hooks/useStaggerChildren';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useToast } from '../../context/ToastContext';
 import { ConfirmDialog } from '../common/ConfirmDialog';
@@ -30,7 +29,6 @@ const VIRTUALIZE_GROUP_ENTRIES_THRESHOLD = 50;
 export const TransactionListView: React.FC<TransactionListViewProps> = React.memo(
   function TransactionListView({ onOpenAddModal, onEditTransaction }) {
     const isDesktop = useMediaQuery('(min-width: 768px)');
-    const { containerRef, getChildStyle } = useStaggerChildren(25);
     const {
       transactions,
       categories,
@@ -324,7 +322,7 @@ export const TransactionListView: React.FC<TransactionListViewProps> = React.mem
             onOpenAddModal={onOpenAddModal}
           />
         ) : (
-          <div ref={containerRef} className="space-y-6">
+          <div className="space-y-6">
             {flatEntries ? (
               <TransactionGroupCard
                 entries={flatEntries}
@@ -340,7 +338,6 @@ export const TransactionListView: React.FC<TransactionListViewProps> = React.mem
                 onEdit={handleEdit}
                 onDelete={handleDeleteTransaction}
                 onToggleSelectAll={toggleSelectAll}
-                getChildStyle={getChildStyle}
               />
             ) : (
               groupedTransactions.map(group =>
@@ -360,7 +357,6 @@ export const TransactionListView: React.FC<TransactionListViewProps> = React.mem
                     onEdit={handleEdit}
                     onDelete={handleDeleteTransaction}
                     onToggleSelectAll={toggleSelectAll}
-                    getChildStyle={getChildStyle}
                   />
                 )
               )

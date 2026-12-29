@@ -95,7 +95,7 @@ export const UnnamedSplitsSection: React.FC<UnnamedSplitsSectionProps> = ({
                     onClick={() => onQuickToggleSettle(tx.id, split.id)}
                     className={`p-1.5 rounded-xl transition-colors ${
                       split.settled
-                        ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25'
+                        ? 'bg-positive-tint text-positive hover:bg-positive/20'
                         : 'bg-surface text-ink-3 hover:text-reward border border-line'
                     }`}
                     title={split.settled ? 'Mark Unsettled' : 'Mark Settled'}
@@ -120,8 +120,8 @@ export const UnnamedSplitsSection: React.FC<UnnamedSplitsSectionProps> = ({
                         <span
                           className={`px-1.5 py-0.5 rounded-lg text-xs font-bold ${
                             isTheyOweMe
-                              ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                              : 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
+                              ? 'bg-positive-tint text-positive'
+                              : 'bg-negative-tint text-negative'
                           }`}
                         >
                           {isTheyOweMe ? 'Owes you' : 'You owe'}

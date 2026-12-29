@@ -112,7 +112,7 @@ const DreamForm: React.FC<DreamFormProps> = ({
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
         {formError && (
-          <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs font-semibold text-rose-600 dark:text-rose-400">
+          <div className="p-3 rounded-xl bg-negative-tint border border-negative/30 text-xs font-semibold text-negative">
             {formError}
           </div>
         )}
@@ -129,7 +129,7 @@ const DreamForm: React.FC<DreamFormProps> = ({
               value={name}
               onChange={e => setName(e.target.value)}
               placeholder="e.g. Leh Ladakh Trip, MacBook Pro, House Registry"
-              className="w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-ink-1 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none"
+              className="w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-ink-1 focus:border-positive focus:ring-1 focus:ring-positive focus:outline-none"
             />
           </div>
 
@@ -147,12 +147,12 @@ const DreamForm: React.FC<DreamFormProps> = ({
               value={targetAmount}
               onChange={e => setTargetAmount(e.target.value)}
               placeholder="0.00"
-              className="w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm font-bold text-ink-1 font-numeric focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none"
+              className="w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm font-bold text-ink-1 font-numeric focus:border-positive focus:ring-1 focus:ring-positive focus:outline-none"
             />
           </div>
         </div>
         {parsedTarget > 0 && (
-          <p className="text-xs text-emerald-600 dark:text-emerald-400 font-medium italic">
+          <p className="text-xs text-positive font-medium italic">
             Target: {numberToWordsINR(parsedTarget)}
           </p>
         )}
@@ -169,7 +169,7 @@ const DreamForm: React.FC<DreamFormProps> = ({
               max={getMaxDateString()}
               value={targetDate}
               onChange={e => setTargetDate(e.target.value)}
-              className="w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-ink-1 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none"
+              className="w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-ink-1 focus:border-positive focus:ring-1 focus:ring-positive focus:outline-none"
             />
           </div>
 
@@ -187,7 +187,7 @@ const DreamForm: React.FC<DreamFormProps> = ({
                 value={initialSaved}
                 onChange={e => setInitialSaved(e.target.value)}
                 placeholder="0.00"
-                className="w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-ink-1 font-numeric focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none"
+                className="w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-ink-1 font-numeric focus:border-positive focus:ring-1 focus:ring-positive focus:outline-none"
               />
             </div>
           )}
@@ -199,7 +199,7 @@ const DreamForm: React.FC<DreamFormProps> = ({
             <select
               value={priority}
               onChange={e => setPriority(e.target.value as DreamGoal['priority'])}
-              className="w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-ink-1 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none"
+              className="w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-ink-1 focus:border-positive focus:ring-1 focus:ring-positive focus:outline-none"
             >
               <option value="low">Low Priority</option>
               <option value="medium">Medium Priority</option>
@@ -220,7 +220,7 @@ const DreamForm: React.FC<DreamFormProps> = ({
                 type="button"
                 onClick={() => setColor(c)}
                 className={`w-7 h-7 rounded-full transition-transform ${
-                  color === c ? 'scale-125 ring-2 ring-offset-2 ring-slate-400' : 'hover:scale-110'
+                  color === c ? 'scale-125 ring-2 ring-offset-2 ring-offset-surface ring-line-input' : 'hover:scale-110'
                 }`}
                 style={{ backgroundColor: c }}
               />
@@ -241,7 +241,7 @@ const DreamForm: React.FC<DreamFormProps> = ({
                 onClick={() => setIcon(iconName)}
                 className={`p-2 rounded-xl flex items-center justify-center transition-colors ${
                   icon === iconName
-                    ? 'bg-surface dark:bg-line text-emerald-600 shadow-sm ring-2 ring-emerald-500'
+                    ? 'bg-surface text-positive shadow-sm ring-2 ring-positive'
                     : 'text-ink-3 hover:text-ink-1'
                 }`}
               >

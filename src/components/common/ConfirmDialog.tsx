@@ -26,9 +26,9 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   const getIcon = () => {
     switch (variant) {
       case 'danger':
-        return <AlertCircle className="w-5 h-5 text-rose-500" />;
+        return <AlertCircle className="w-5 h-5 text-negative" />;
       case 'warning':
-        return <AlertTriangle className="w-5 h-5 text-amber-500" />;
+        return <AlertTriangle className="w-5 h-5 text-warning" />;
       default:
         return <HelpCircle className="w-5 h-5 text-primary" />;
     }
@@ -37,11 +37,11 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   const getConfirmButtonClasses = () => {
     switch (variant) {
       case 'danger':
-        return 'bg-negative hover:bg-rose-600 text-white shadow-xs';
+        return 'bg-negative hover:opacity-90 text-surface shadow-xs';
       case 'warning':
-        return 'bg-amber-500 hover:bg-amber-600 text-white shadow-xs';
+        return 'bg-warning hover:opacity-90 text-surface shadow-xs';
       default:
-        return 'bg-primary hover:bg-primary-hover text-white shadow-xs';
+        return 'bg-primary hover:opacity-95 text-on-primary shadow-xs';
     }
   };
 

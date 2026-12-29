@@ -21,7 +21,7 @@ export interface TransactionGroupCardProps {
   onEdit: (tx: Transaction) => void;
   onDelete: (id: string, description: string) => void;
   onToggleSelectAll: () => void;
-  getChildStyle: (index: number) => React.CSSProperties;
+  getChildStyle?: (index: number) => React.CSSProperties;
 }
 
 const GroupHeaderContent: React.FC<{
@@ -112,7 +112,7 @@ export const TransactionGroupCard: React.FC<TransactionGroupCardProps> = React.m
                       aria-label="Toggle select all transactions"
                     >
                       {allSelected ? (
-                        <CheckSquare className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                        <CheckSquare className="w-4 h-4 text-primary" />
                       ) : (
                         <Square className="w-4 h-4" />
                       )}
@@ -161,7 +161,7 @@ export const TransactionGroupCard: React.FC<TransactionGroupCardProps> = React.m
                       onToggleSelect={onToggleSelect}
                       onEdit={onEdit}
                       onDelete={onDelete}
-                      style={getChildStyle(Math.min(idx, 15))}
+                      style={getChildStyle?.(Math.min(idx, 15))}
                     />
                   );
                 })}
@@ -207,7 +207,7 @@ export const TransactionGroupCard: React.FC<TransactionGroupCardProps> = React.m
                   onToggleSelect={onToggleSelect}
                   onEdit={onEdit}
                   onDelete={onDelete}
-                  style={getChildStyle(Math.min(idx, 15))}
+                  style={getChildStyle?.(Math.min(idx, 15))}
                 />
               );
             })}

@@ -192,8 +192,8 @@ const EditSplitForm: React.FC<EditSplitFormProps> = ({
               onClick={() => setDirection('they_owe_me')}
               className={`py-2 px-3 rounded-xl text-xs font-bold transition-colors ${
                 direction === 'they_owe_me'
-                  ? 'bg-emerald-600 text-white shadow-xs'
-                  : 'text-ink-2 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-positive text-surface shadow-xs'
+                  : 'text-ink-2 hover:text-ink-1'
               }`}
             >
               They Owe Me
@@ -203,8 +203,8 @@ const EditSplitForm: React.FC<EditSplitFormProps> = ({
               onClick={() => setDirection('i_owe_them')}
               className={`py-2 px-3 rounded-xl text-xs font-bold transition-colors ${
                 direction === 'i_owe_them'
-                  ? 'bg-rose-500 text-white shadow-xs'
-                  : 'text-ink-2 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-negative text-surface shadow-xs'
+                  : 'text-ink-2 hover:text-ink-1'
               }`}
             >
               I Owe Them
@@ -247,8 +247,8 @@ const EditSplitForm: React.FC<EditSplitFormProps> = ({
             onClick={() => setIsSettled(!isSettled)}
             className={`px-3 py-1 rounded-full text-xs font-bold transition-colors ${
               isSettled
-                ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
-                : 'bg-warning-tint text-warning dark:bg-sunken/60 dark:text-warning'
+                ? 'bg-positive-tint text-positive'
+                : 'bg-warning-tint text-warning'
             }`}
           >
             {isSettled ? 'Settled' : 'Pending'}
@@ -260,7 +260,7 @@ const EditSplitForm: React.FC<EditSplitFormProps> = ({
           <button
             type="button"
             onClick={handleRemoveSplit}
-            className="text-xs font-bold text-rose-600 dark:text-rose-400 hover:underline"
+            className="text-xs font-bold text-negative hover:underline"
           >
             Remove Split
           </button>

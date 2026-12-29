@@ -36,7 +36,7 @@ export const AISettingsSection: React.FC = () => {
           <span>AI Assistant Settings (BYOK)</span>
         </h3>
         {saveSuccess && (
-          <span className="text-xs text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1">
+          <span className="text-xs text-positive font-bold flex items-center gap-1">
             <CheckCircle className="w-3.5 h-3.5" />
             <span>Saved!</span>
           </span>

@@ -1,26 +1,29 @@
-import React, { useState, useMemo, useCallback, useDeferredValue, useTransition, useRef } from 'react';
-import { Users, CheckCircle2, ChevronDown, ChevronUp, Link as LinkIcon, X } from 'lucide-react';
+import React, { useState, useMemo, useCallback, useDeferredValue, useTransition } from 'react';
+import { m } from 'framer-motion';
+import { Users, CheckCircle2, ChevronDown, ChevronUp, Link as LinkIcon, X, HandCoins, Plus } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import { useFinanceStore } from '../../store/useFinanceStore';
 import { usePeerBalances } from '../../store/hooks';
-import { useWindowVirtualizer } from '../../hooks/useWindowVirtualizer';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { Contact, Transaction, SplitEntry, SettlementRecord } from '../../types/finance';
-import { Money } from '../ui';
+import { Money, Sheet, EmptyState } from '../ui';
 import { formatDate } from '../../utils/date';
 import { roundCurrency } from '../../utils/currency';
-import { EmptyState } from '../ui/EmptyState';
 import { SettleUpModal } from './SettleUpModal';
 import { EditSplitModal } from './EditSplitModal';
 import { AddContactModal } from './AddContactModal';
 import { SettlementHistoryView } from './SettlementHistoryView';
 import { SettleSplitModal } from './SettleSplitModal';
+import { ContactLedgerPanel } from './ContactLedgerPanel';
+import { UpiQrCard } from './UpiQrCard';
 import { TransactionModal } from '../transactions/TransactionModal';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { useToast } from '../../context/ToastContext';
 import { PeopleSummaryCards } from './PeopleSummaryCards';
 import { PeopleToolbar } from './PeopleToolbar';
 import { UnnamedSplitsSection } from './UnnamedSplitsSection';
-import { ContactRow } from './ContactRow';
+import { SPRING_BOUNCY, SPRING_SNAPPY } from '../../lib/motion-tokens';
 import {
   EMPTY_SETTLEMENTS,
   EMPTY_SPLIT_ENTRIES,
@@ -37,12 +40,16 @@ import {
 
 export const PeopleView: React.FC = () => {
   const { showToast } = useToast();
+  const isDesktop = useMediaQuery('(min-width: 1024px)');
+  const reduced = useReducedMotion();
+
   const [confirmDialog, setConfirmDialog] = useState<{
     isOpen: boolean;
     title: string;
     message: string;
     onConfirm: () => void;
   } | null>(null);
+
   const {
     contacts,
     transactions,
@@ -69,7 +76,8 @@ export const PeopleView: React.FC = () => {
   const { contactBalances, totalOwedToMe, totalIOwe } = usePeerBalances();
 
   const [activeTab, setActiveTab] = useState<PeopleTab>('contacts');
-  const [expandedContactId, setExpandedContactId] = useState<string | null>(null);
+  const [selectedContactId, setSelectedContactId] = useState<string | null>(null);
+  const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const deferredSearchQuery = useDeferredValue(searchQuery);
   const [filterType, setFilterType] = useState<PeopleFilterType>('all');
@@ -122,30 +130,25 @@ export const PeopleView: React.FC = () => {
   const netOverall = roundCurrency(totalOwedToMe - totalIOwe);
   const isFiltering = isFilterPending || searchQuery !== deferredSearchQuery;
 
-  const activeListRef = useRef<HTMLDivElement>(null);
-  const settledListRef = useRef<HTMLDivElement>(null);
-  const activeVirtualizer = useWindowVirtualizer({
-    itemCount: filteredActiveContacts.length,
-    estimateHeight: 112,
-    overscan: 8,
-    threshold: 50,
-    containerRef: activeListRef,
-  });
-  const settledVirtualizer = useWindowVirtualizer({
-    itemCount: isSettledSectionOpen ? filteredSettledContacts.length : 0,
-    estimateHeight: 112,
-    overscan: 8,
-    threshold: 50,
-    containerRef: settledListRef,
-  });
-  const visibleActiveContacts = filteredActiveContacts.slice(activeVirtualizer.startIndex, activeVirtualizer.endIndex);
-  const visibleSettledContacts = filteredSettledContacts.slice(settledVirtualizer.startIndex, settledVirtualizer.endIndex);
+  const effectiveSelectedContact = useMemo(() => {
+    if (selectedContactId) {
+      const exact = contacts.find((c) => c.id === selectedContactId);
+      if (exact) return exact;
+    }
+    return filteredActiveContacts[0] ?? filteredSettledContacts[0] ?? null;
+  }, [selectedContactId, contacts, filteredActiveContacts, filteredSettledContacts]);
+
+  const handleSelectContact = useCallback(
+    (contactId: string) => {
+      setSelectedContactId(contactId);
+      if (!isDesktop) {
+        setMobileSheetOpen(true);
+      }
+    },
+    [isDesktop]
+  );
 
   const handleCloseSplitModal = useCallback(() => setSplitModalContact(null), []);
-  const handleToggleExpand = useCallback(
-    (contactId: string) => setExpandedContactId(prev => (prev === contactId ? null : contactId)),
-    []
-  );
   const handleOpenSplitModal = useCallback((contact: Contact) => setSplitModalContact(contact), []);
   const handleOpenSettleContact = useCallback(
     (contact: Contact, amount: number, settlement?: SettlementRecord) =>
@@ -185,11 +188,15 @@ export const PeopleView: React.FC = () => {
         message: confirmMsg,
         onConfirm: () => {
           deleteContact(contact.id);
+          if (selectedContactId === contact.id) {
+            setSelectedContactId(null);
+            setMobileSheetOpen(false);
+          }
           showToast('info', 'Contact Deleted', `Contact "${contact.name}" was removed.`);
         },
       });
     },
-    [balanceMap, deleteContact, showToast]
+    [balanceMap, deleteContact, selectedContactId, showToast]
   );
 
   const handleDeleteSettlement = useCallback(
@@ -235,27 +242,175 @@ export const PeopleView: React.FC = () => {
     [quickToggleSettleTransaction, transactions, settlements]
   );
 
-  const renderContactRow = (contact: Contact) => (
-    <ContactRow
-      key={contact.id}
-      contact={contact}
-      netAmount={balanceMap.get(contact.id) || 0}
-      isExpanded={expandedContactId === contact.id}
-      splitEntries={splitsByContactId.get(contact.id) ?? EMPTY_SPLIT_ENTRIES}
-      contactSettlements={settlementsByContactId.get(contact.id) ?? EMPTY_SETTLEMENTS}
-      settlementBySourceKey={settlementBySourceKey}
-      transactionMap={transactionMap}
-      onToggleExpand={handleToggleExpand}
-      onOpenSplitModal={handleOpenSplitModal}
-      onOpenSettleContact={handleOpenSettleContact}
-      onQuickTickSettle={handleQuickTickSettle}
-      onOpenSettleSplit={handleOpenSettleSplit}
-      onEditSplit={handleEditSplit}
-      onDeleteSettlement={handleDeleteSettlement}
-      onViewHistory={handleViewHistory}
-      onDeleteContact={handleDeleteContact}
-    />
-  );
+  const renderContactItem = (contact: Contact) => {
+    const netAmount = balanceMap.get(contact.id) || 0;
+    const isSettled = Math.abs(netAmount) <= 0.01;
+    const isOwedToMe = netAmount > 0.01;
+    const isActive = effectiveSelectedContact?.id === contact.id;
+    const splitCount = (splitsByContactId.get(contact.id) ?? EMPTY_SPLIT_ENTRIES).length;
+
+    return (
+      <button
+        key={contact.id}
+        type="button"
+        onClick={() => handleSelectContact(contact.id)}
+        className={`relative z-10 w-full text-left p-3.5 rounded-2xl border transition-colors flex items-center justify-between gap-3 cursor-pointer ${
+          isActive
+            ? 'border-primary/40 text-ink-1'
+            : 'border-line bg-surface hover:bg-sunken/60 text-ink-1'
+        }`}
+      >
+        {isActive && isDesktop && (
+          <m.span
+            layoutId="people-active-contact"
+            transition={reduced ? { duration: 0 } : SPRING_SNAPPY}
+            className="absolute inset-0 -z-10 rounded-2xl bg-primary-tint border border-primary/30"
+          />
+        )}
+        <div className="flex items-center gap-3 min-w-0">
+          <div
+            className={`w-10 h-10 rounded-xl font-black text-sm flex items-center justify-center border shrink-0 ${
+              isSettled
+                ? 'bg-positive-tint text-positive border-positive/25'
+                : 'bg-sunken text-ink-1 border-line'
+            }`}
+          >
+            {isSettled ? (
+              <m.span
+                initial={reduced ? undefined : { scale: 0.6 }}
+                animate={{ scale: 1 }}
+                transition={SPRING_BOUNCY}
+              >
+                <CheckCircle2 className="w-5 h-5" />
+              </m.span>
+            ) : (
+              contact.name.charAt(0).toUpperCase()
+            )}
+          </div>
+          <div className="min-w-0">
+            <p className="text-sm font-bold text-ink-1 truncate">{contact.name}</p>
+            <p className="text-xs text-ink-3 truncate">
+              {splitCount} linked split{splitCount === 1 ? '' : 's'}
+              {contact.upiId ? ' · UPI ready' : ''}
+            </p>
+          </div>
+        </div>
+        <div className="text-right shrink-0">
+          {isSettled ? (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-positive-tint text-positive text-[11px] font-bold">
+              ₹0 Square
+            </span>
+          ) : (
+            <>
+              <Money
+                value={Math.abs(netAmount)}
+                tone={isOwedToMe ? 'positive' : 'negative'}
+                size="sm"
+              />
+              <p className="text-[11px] font-semibold text-ink-3">
+                {isOwedToMe ? 'Owes you' : 'You owe'}
+              </p>
+            </>
+          )}
+        </div>
+      </button>
+    );
+  };
+
+  const renderDetailContent = (contact: Contact) => {
+    const netAmount = balanceMap.get(contact.id) || 0;
+    const isSettled = Math.abs(netAmount) <= 0.01;
+    const isOwedToMe = netAmount > 0.01;
+    const iOweThem = netAmount < -0.01;
+
+    return (
+      <div className="space-y-4">
+        {/* Detail Header */}
+        <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-line">
+          <div className="flex items-center gap-3 min-w-0">
+            <div
+              className={`w-12 h-12 rounded-2xl flex items-center justify-center font-black text-lg border shrink-0 ${
+                isSettled
+                  ? 'bg-positive-tint text-positive border-positive/25'
+                  : 'bg-primary-tint text-primary border-primary/25'
+              }`}
+            >
+              {isSettled ? (
+                <m.span
+                  initial={reduced ? undefined : { scale: 0.5, rotate: -10 }}
+                  animate={{ scale: 1, rotate: 0 }}
+                  transition={SPRING_BOUNCY}
+                >
+                  <CheckCircle2 className="w-6 h-6" />
+                </m.span>
+              ) : (
+                contact.name.charAt(0).toUpperCase()
+              )}
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-lg font-extrabold text-ink-1 truncate">{contact.name}</h3>
+              <p className="text-xs text-ink-3">
+                {isSettled
+                  ? 'All square! Zero pending balance.'
+                  : isOwedToMe
+                  ? 'Owes you'
+                  : 'You owe'}
+                {contact.upiId ? ` · ${contact.upiId}` : ''}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => handleOpenSplitModal(contact)}
+              className="flex items-center gap-1 px-3 py-2 bg-sunken text-ink-2 hover:bg-line rounded-xl text-xs font-bold border border-line cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5 text-reward" />
+              <span>Split Bill</span>
+            </button>
+            {!isSettled && (
+              <button
+                type="button"
+                onClick={() => handleOpenSettleContact(contact, Math.abs(netAmount))}
+                className="flex items-center gap-1 px-3.5 py-2 bg-primary hover:opacity-95 text-on-primary rounded-xl text-xs font-bold shadow-xs cursor-pointer"
+              >
+                <HandCoins className="w-3.5 h-3.5" />
+                <span>Settle</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Authentic Scannable UPI QR when you owe them */}
+        {iOweThem && contact.upiId && (
+          <div className="px-5">
+            <UpiQrCard
+              upiId={contact.upiId}
+              name={contact.name}
+              amount={Math.abs(netAmount)}
+              note={`Settlement with ${contact.name}`}
+            />
+          </div>
+        )}
+
+        <ContactLedgerPanel
+          contact={contact}
+          splitEntries={splitsByContactId.get(contact.id) ?? EMPTY_SPLIT_ENTRIES}
+          contactSettlements={settlementsByContactId.get(contact.id) ?? EMPTY_SETTLEMENTS}
+          settlementBySourceKey={settlementBySourceKey}
+          transactionMap={transactionMap}
+          onQuickTickSettle={handleQuickTickSettle}
+          onOpenSettleSplit={handleOpenSettleSplit}
+          onEditSplit={handleEditSplit}
+          onEditSettlement={handleOpenSettleContact}
+          onDeleteSettlement={handleDeleteSettlement}
+          onViewHistory={handleViewHistory}
+          onDeleteContact={handleDeleteContact}
+        />
+      </div>
+    );
+  };
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-16">
@@ -272,9 +427,9 @@ export const PeopleView: React.FC = () => {
       />
 
       {linkSuggestionPrompt && (
-        <div className="p-4 rounded-2xl bg-gradient-to-r from-emerald-500/10 via-teal-500/10 to-indigo-500/10 border border-emerald-500/30 dark:border-emerald-500/40 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-slide-down">
+        <div className="p-4 rounded-2xl bg-positive-tint border border-positive/30 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-3 min-w-0">
-            <div className="p-2 rounded-xl bg-emerald-600 text-white flex-shrink-0 mt-0.5"><LinkIcon className="w-4 h-4" /></div>
+            <div className="p-2 rounded-xl bg-positive text-white flex-shrink-0 mt-0.5"><LinkIcon className="w-4 h-4" /></div>
             <div>
               <p className="text-xs font-bold text-ink-1">Found a matching bank transaction for {linkSuggestionPrompt.contactName}!</p>
               <p className="text-xs text-ink-2 mt-0.5">
@@ -285,17 +440,19 @@ export const PeopleView: React.FC = () => {
           </div>
           <div className="flex items-center gap-2 flex-shrink-0 self-end sm:self-center">
             <button
+              type="button"
               onClick={() => {
                 linkSettlementToTransaction(linkSuggestionPrompt.settlementId, linkSuggestionPrompt.transaction.id);
                 setLinkSuggestionPrompt(null);
               }}
-              className="px-3.5 py-1.5 rounded-xl bg-primary hover:opacity-95 text-on-primary shadow-xs text-xs font-bold transition-colors active:scale-95"
+              className="px-3.5 py-1.5 rounded-xl bg-primary hover:opacity-95 text-on-primary shadow-xs text-xs font-bold transition-colors active:scale-95 cursor-pointer"
             >
               Link to Settlement
             </button>
             <button
+              type="button"
               onClick={() => setLinkSuggestionPrompt(null)}
-              className="p-1.5 rounded-xl text-ink-3 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-white/50 dark:hover:bg-slate-800"
+              className="p-1.5 rounded-xl text-ink-3 hover:text-ink-1 hover:bg-sunken cursor-pointer"
               title="Dismiss"
             >
               <X className="w-4 h-4" />
@@ -316,52 +473,77 @@ export const PeopleView: React.FC = () => {
             onFilterChange={handleFilterChange}
             onAddContact={handleOpenAddContact}
           />
-          <div className={`space-y-4 transition-opacity ${isFiltering ? 'opacity-80' : 'opacity-100'}`}>
-            <UnnamedSplitsSection
-              splits={filteredUnassignedSplits}
-              unassignedTotals={unassignedTotals}
-              contacts={contacts}
-              onQuickToggleSettle={quickToggleSettleTransaction}
-              onAssignSplit={handleAssignSplit}
-            />
-            {filteredActiveContacts.length === 0 && filteredSettledContacts.length === 0 && filteredUnassignedSplits.length === 0 && (
-              <EmptyState
-                icon={Users}
-                title={contacts.length === 0 ? 'No contacts added yet' : 'No debts or contacts matching filter'}
-                description="Split dinner, grocery, or rent bills with friends when adding any transaction, or add a person here."
-                actionLabel="Add First Person"
-                onAction={handleOpenAddContact}
-              />
-            )}
-            <div ref={activeListRef}>
-              {activeVirtualizer.topSpacerHeight > 0 && <div aria-hidden="true" style={{ height: activeVirtualizer.topSpacerHeight }} />}
-              <div className="space-y-4">{visibleActiveContacts.map(renderContactRow)}</div>
-              {activeVirtualizer.bottomSpacerHeight > 0 && <div aria-hidden="true" style={{ height: activeVirtualizer.bottomSpacerHeight }} />}
-            </div>
-          </div>
 
-          {filteredSettledContacts.length > 0 && (
-            <div className="pt-4 border-t border-line space-y-3">
-              <button
-                onClick={() => setIsSettledSectionOpen(prev => !prev)}
-                className="flex items-center justify-between w-full p-4 rounded-2xl bg-surface border border-line text-xs font-bold text-ink-2 hover:bg-sunken transition-colors"
-              >
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  <span>Settled / All Square Contacts ({filteredSettledContacts.length})</span>
-                </div>
-                {isSettledSectionOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-              </button>
-              {isSettledSectionOpen && (
-                <div ref={settledListRef} className={isFiltering ? 'opacity-80 transition-opacity' : 'transition-opacity'}>
-                  {settledVirtualizer.topSpacerHeight > 0 && <div aria-hidden="true" style={{ height: settledVirtualizer.topSpacerHeight }} />}
-                  <div className="space-y-4">{visibleSettledContacts.map(renderContactRow)}</div>
-                  {settledVirtualizer.bottomSpacerHeight > 0 && <div aria-hidden="true" style={{ height: settledVirtualizer.bottomSpacerHeight }} />}
-                </div>
-              )}
+          <UnnamedSplitsSection
+            splits={filteredUnassignedSplits}
+            unassignedTotals={unassignedTotals}
+            contacts={contacts}
+            onQuickToggleSettle={quickToggleSettleTransaction}
+            onAssignSplit={handleAssignSplit}
+          />
+
+          {filteredActiveContacts.length === 0 && filteredSettledContacts.length === 0 && filteredUnassignedSplits.length === 0 ? (
+            <EmptyState
+              icon={Users}
+              title={contacts.length === 0 ? 'No contacts added yet' : 'No debts or contacts matching filter'}
+              description="Split dinner, grocery, or rent bills with friends when adding any transaction, or add a person here."
+              actionLabel="Add First Person"
+              onAction={handleOpenAddContact}
+            />
+          ) : (
+            <div className={`grid grid-cols-1 lg:grid-cols-12 gap-5 items-start transition-opacity ${isFiltering ? 'opacity-80' : 'opacity-100'}`}>
+              {/* Left Master List */}
+              <div className="lg:col-span-5 space-y-2.5">
+                {filteredActiveContacts.map(renderContactItem)}
+
+                {filteredSettledContacts.length > 0 && (
+                  <div className="pt-3 border-t border-line space-y-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setIsSettledSectionOpen(prev => !prev)}
+                      className="flex items-center justify-between w-full px-3.5 py-2.5 rounded-xl bg-surface border border-line text-xs font-bold text-ink-2 hover:bg-sunken transition-colors cursor-pointer"
+                    >
+                      <div className="flex items-center gap-2">
+                        <CheckCircle2 className="w-4 h-4 text-positive" />
+                        <span>Settled ({filteredSettledContacts.length})</span>
+                      </div>
+                      {isSettledSectionOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                    </button>
+                    {isSettledSectionOpen && (
+                      <div className="space-y-2">{filteredSettledContacts.map(renderContactItem)}</div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Right Detail Pane (Desktop) */}
+              <div className="hidden lg:block lg:col-span-7 surface-card rounded-2xl overflow-hidden sticky top-24">
+                {effectiveSelectedContact ? (
+                  renderDetailContent(effectiveSelectedContact)
+                ) : (
+                  <div className="p-10 text-center text-xs text-ink-3">
+                    Select a contact on the left to inspect splits, settlements, and UPI QR.
+                  </div>
+                )}
+              </div>
             </div>
           )}
         </>
+      )}
+
+      {/* Mobile Slide-Over Ledger Sheet */}
+      {!isDesktop && effectiveSelectedContact && (
+        <Sheet
+          isOpen={mobileSheetOpen}
+          onClose={() => setMobileSheetOpen(false)}
+          title={effectiveSelectedContact.name}
+          subtitle="Shared splits, settlements & UPI"
+          maxWidth="lg"
+        >
+          <div className="-mx-4 -my-4">
+            {renderDetailContent(effectiveSelectedContact)}
+          </div>
+        </Sheet>
       )}
 
       <AddContactModal isOpen={isAddContactOpen} onClose={() => setIsAddContactOpen(false)} />

@@ -3,6 +3,7 @@ import { Zap } from 'lucide-react';
 import { DEFAULT_UPI_PRESETS, QuickLogPresetItem } from '../../../constants/quickLogPresets';
 import { MAX_AMOUNT, MIN_AMOUNT } from '../../../utils/validation';
 import { Money } from '../../ui/Money';
+import { SegmentedPill, type SegmentedPillOption } from '../../ui/SegmentedPill';
 import { TransactionTab } from './types';
 
 interface AmountTypeSectionProps {
@@ -15,6 +16,12 @@ interface AmountTypeSectionProps {
   words: string;
 }
 
+const TX_TYPE_OPTIONS: SegmentedPillOption<TransactionTab>[] = [
+  { value: 'expense', label: '− Expense' },
+  { value: 'income', label: '+ Income' },
+  { value: 'transfer', label: '⇄ Transfer' },
+];
+
 export const AmountTypeSection: React.FC<AmountTypeSectionProps> = ({
   activeTab,
   onTabChange,
@@ -25,56 +32,52 @@ export const AmountTypeSection: React.FC<AmountTypeSectionProps> = ({
   words,
 }) => {
   return (
-    <>
-      {/* Type Toggle: Expense / Income / Transfer */}
+    <div className="space-y-4">
+      {/* Prominent Type SegmentedPill */}
+      <SegmentedPill
+        options={TX_TYPE_OPTIONS}
+        value={activeTab}
+        onChange={onTabChange}
+        layoutId="tx-modal-type-pill"
+        size="md"
+        className="w-full grid grid-cols-3"
+        ariaLabel="Transaction type"
+      />
+
+      {/* Prominent Amount Input at Top */}
       <div>
-        <label className="block text-xs font-bold uppercase tracking-wider text-ink-3 mb-1.5">
-          Transaction Type
+        <label className="block text-[11px] font-bold uppercase tracking-wider text-ink-3 mb-1.5">
+          Amount (INR ₹) *
         </label>
-        <div className="grid grid-cols-3 gap-1.5 p-1 bg-sunken rounded-xl border border-transparent dark:border-line">
-          <button
-            type="button"
-            onClick={() => onTabChange('expense')}
-            className={`py-2 px-2 rounded-xl text-xs sm:text-sm font-bold transition-colors flex items-center justify-center gap-1.5 ${
-              activeTab === 'expense'
-                ? 'bg-surface text-ink-1 shadow-xs border border-line'
-                : 'text-ink-2 hover:text-ink-1'
-            }`}
-          >
-            <span className="text-sm font-bold leading-none">−</span>
-            <span>Expense</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onTabChange('income')}
-            className={`py-2 px-2 rounded-xl text-xs sm:text-sm font-bold transition-colors flex items-center justify-center gap-1.5 ${
-              activeTab === 'income'
-                ? 'bg-positive-tint text-positive shadow-xs border border-positive/30'
-                : 'text-ink-2 hover:text-ink-1'
-            }`}
-          >
-            <span className="text-sm font-bold leading-none">+</span>
-            <span>Income</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onTabChange('transfer')}
-            className={`py-2 px-2 rounded-xl text-xs sm:text-sm font-bold transition-colors flex items-center justify-center gap-1.5 ${
-              activeTab === 'transfer'
-                ? 'bg-primary-tint text-primary shadow-xs border border-primary/30'
-                : 'text-ink-2 hover:text-ink-1'
-            }`}
-          >
-            <span className="text-sm font-bold leading-none">⇄</span>
-            <span>Transfer</span>
-          </button>
+        <div className="relative rounded-2xl">
+          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-ink-3 font-bold text-2xl">
+            ₹
+          </div>
+          <input
+            data-autofocus="true"
+            type="number"
+            step="0.01"
+            min={MIN_AMOUNT}
+            max={MAX_AMOUNT}
+            inputMode="decimal"
+            required
+            value={amount}
+            onChange={(e) => onAmountChange(e.target.value)}
+            placeholder="0.00"
+            className="font-numeric tabular-nums w-full rounded-2xl border border-line bg-sunken pl-10 pr-4 py-3.5 text-ink-1 font-extrabold text-3xl tracking-tight focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none"
+          />
         </div>
+        {words && (
+          <p className="mt-1.5 text-xs text-positive font-medium italic">
+            {words}
+          </p>
+        )}
       </div>
 
       {!isEditing && activeTab === 'expense' && (
         <div>
           <div className="flex items-center justify-between mb-1.5">
-            <span className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-ink-3">
+            <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-ink-3">
               <Zap className="w-3 h-3 text-reward" />
               <span>Quick-Fill UPI Preset</span>
             </span>
@@ -105,36 +108,6 @@ export const AmountTypeSection: React.FC<AmountTypeSectionProps> = ({
           </div>
         </div>
       )}
-
-      {/* Amount Input */}
-      <div>
-        <label className="block text-xs font-bold uppercase tracking-wider text-ink-3 mb-1.5">
-          Amount (INR ₹) *
-        </label>
-        <div className="relative rounded-xl shadow-sm">
-          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-ink-3 font-bold text-lg">
-            ₹
-          </div>
-          <input
-            data-autofocus="true"
-            type="number"
-            step="0.01"
-            min={MIN_AMOUNT}
-            max={MAX_AMOUNT}
-            inputMode="decimal"
-            required
-            value={amount}
-            onChange={(e) => onAmountChange(e.target.value)}
-            placeholder="0.00"
-            className="font-numeric tabular-nums w-full rounded-xl border border-line bg-sunken pl-8 pr-4 py-2.5 text-ink-1 font-bold text-lg focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none"
-          />
-        </div>
-        {words && (
-          <p className="mt-1 text-xs text-emerald-600 dark:text-emerald-400 font-medium italic">
-            {words}
-          </p>
-        )}
-      </div>
-    </>
+    </div>
   );
 };

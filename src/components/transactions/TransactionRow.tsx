@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
+import { m, useMotionValue, animate } from 'framer-motion';
 import {
   CheckSquare,
   Square,
@@ -10,6 +11,8 @@ import { formatDate, todayLocal } from '../../utils/date';
 import { formatINR } from '../../utils/currency';
 import { IconRenderer } from '../common/IconRenderer';
 import { Money } from '../ui/Money';
+import { SPRING_FLUID } from '../../lib/motion-tokens';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 
 export interface TransactionRowProps {
   tx: Transaction;
@@ -50,8 +53,8 @@ export const SplitDetailsBadge: React.FC<SplitDetailsBadgeProps> = React.memo(fu
             isSettled
               ? 'bg-sunken text-ink-3 line-through'
               : isTheyOweMe
-              ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
-              : 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300'
+              ? 'bg-positive-tint text-positive'
+              : 'bg-negative-tint text-negative'
           }`}
         >
           Split with {personName} · <Money value={split.amount} size="xs" className="inline text-inherit font-medium" /> {split.settled ? '(Settled)' : isTheyOweMe ? 'owed' : 'you owe'}
@@ -86,8 +89,8 @@ export const SplitDetailsBadge: React.FC<SplitDetailsBadgeProps> = React.memo(fu
   const badgeColor = isSettled
     ? 'bg-sunken text-ink-3 line-through'
     : allIOweThem
-    ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300'
-    : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300';
+    ? 'bg-negative-tint text-negative'
+    : 'bg-positive-tint text-positive';
 
   return (
     <div className="mt-1 flex items-center gap-1.5 flex-wrap">
@@ -104,7 +107,7 @@ SplitDetailsBadge.displayName = 'SplitDetailsBadge';
 
 /**
  * Desktop table row component for a single transaction.
- * Memoized with React.memo to prevent re-renders when other rows or state update.
+ * Memoized with React.memo to preserve virtualized scroll throughput.
  */
 export const TransactionTableRow: React.FC<TransactionRowProps> = React.memo(function TransactionTableRow({
   tx,
@@ -119,17 +122,18 @@ export const TransactionTableRow: React.FC<TransactionRowProps> = React.memo(fun
   style,
 }: TransactionRowProps) {
   const isCredit = tx.type === 'credit';
+  const catColor = catInfo?.color || 'var(--ink-3)';
 
   return (
     <tr
       style={style}
-      className={`hover:bg-sunken/70 transition-colors duration-200 animate-slide-up ${
+      className={`hover:bg-sunken/70 transition-colors duration-150 ${
         isDeleting
           ? 'opacity-0 -translate-x-4 pointer-events-none'
           : isHighlighted
-          ? 'ring-2 ring-emerald-500/50 bg-emerald-500/10 dark:bg-emerald-500/15'
+          ? 'ring-2 ring-primary/50 bg-primary-tint/50'
           : isSelected
-          ? 'bg-emerald-50/40 dark:bg-emerald-950/20'
+          ? 'bg-primary-tint/35'
           : ''
       }`}
     >
@@ -137,11 +141,11 @@ export const TransactionTableRow: React.FC<TransactionRowProps> = React.memo(fun
         <button
           type="button"
           onClick={() => onToggleSelect(tx.id)}
-          className="text-ink-3 hover:text-ink-1"
+          className="text-ink-3 hover:text-ink-1 cursor-pointer"
           aria-label={isSelected ? `Deselect transaction ${tx.description}` : `Select transaction ${tx.description}`}
         >
           {isSelected ? (
-            <CheckSquare className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+            <CheckSquare className="w-4 h-4 text-primary" />
           ) : (
             <Square className="w-4 h-4" />
           )}
@@ -152,7 +156,7 @@ export const TransactionTableRow: React.FC<TransactionRowProps> = React.memo(fun
       <td className="py-3.5 px-4 whitespace-nowrap text-xs text-ink-3 font-medium font-numeric">
         <div>{formatDate(tx.date)}</div>
         {tx.date > todayLocal() && (
-          <span className="inline-block mt-0.5 px-1.5 py-0.2 rounded text-[10px] font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400">
+          <span className="inline-block mt-0.5 px-1.5 py-0.2 rounded text-[10px] font-semibold bg-warning-tint text-warning">
             Scheduled
           </span>
         )}
@@ -164,8 +168,8 @@ export const TransactionTableRow: React.FC<TransactionRowProps> = React.memo(fun
           <div
             className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0"
             style={{
-              backgroundColor: `${catInfo?.color || '#64748b'}18`,
-              color: catInfo?.color || '#64748b',
+              backgroundColor: catInfo?.color ? `${catInfo.color}1A` : 'var(--sunken)',
+              color: catColor,
             }}
           >
             <IconRenderer name={catInfo?.icon || 'Tag'} className="w-4 h-4" />
@@ -186,7 +190,7 @@ export const TransactionTableRow: React.FC<TransactionRowProps> = React.memo(fun
         </div>
       </td>
 
-      {/* Person (Plain label) */}
+      {/* Person */}
       <td className="py-3.5 px-4 whitespace-nowrap text-xs text-ink-2 font-medium">
         {tx.person ? (
           <span className="font-medium text-ink-2">{tx.person}</span>
@@ -195,13 +199,13 @@ export const TransactionTableRow: React.FC<TransactionRowProps> = React.memo(fun
         )}
       </td>
 
-      {/* Category Badge */}
+      {/* Category 10% tint pill */}
       <td className="py-3.5 px-4 whitespace-nowrap">
         <span
           className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold"
           style={{
-            backgroundColor: `${catInfo?.color || '#64748b'}15`,
-            color: catInfo?.color || '#64748b',
+            backgroundColor: catInfo?.color ? `${catInfo.color}1A` : 'var(--sunken)',
+            color: catColor,
           }}
         >
           {tx.category}
@@ -230,7 +234,7 @@ export const TransactionTableRow: React.FC<TransactionRowProps> = React.memo(fun
           <button
             type="button"
             onClick={() => onEdit(tx)}
-            className="p-1.5 rounded-xl text-ink-3 hover:text-ink-1 hover:bg-sunken transition-colors"
+            className="p-1.5 rounded-xl text-ink-3 hover:text-ink-1 hover:bg-sunken transition-colors cursor-pointer"
             title="Edit transaction"
             aria-label={`Edit ${tx.description}`}
           >
@@ -239,7 +243,7 @@ export const TransactionTableRow: React.FC<TransactionRowProps> = React.memo(fun
           <button
             type="button"
             onClick={() => onDelete(tx.id, tx.description)}
-            className="p-1.5 rounded-xl text-ink-3 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors press"
+            className="p-1.5 rounded-xl text-ink-3 hover:text-negative hover:bg-negative-tint transition-colors press cursor-pointer"
             title="Delete transaction"
             aria-label={`Delete ${tx.description}`}
           >
@@ -252,9 +256,11 @@ export const TransactionTableRow: React.FC<TransactionRowProps> = React.memo(fun
 });
 TransactionTableRow.displayName = 'TransactionTableRow';
 
+const SWIPE_REVEAL_PX = -104;
+
 /**
- * Mobile card row component for a single transaction.
- * Memoized with React.memo to prevent re-renders when other cards or state update.
+ * Mobile card row component with native pointer-event swipe-left-to-reveal Edit/Delete actions.
+ * Memoized with React.memo to preserve virtualized scroll throughput.
  */
 export const TransactionCardRow: React.FC<TransactionRowProps> = React.memo(function TransactionCardRow({
   tx,
@@ -269,21 +275,93 @@ export const TransactionCardRow: React.FC<TransactionRowProps> = React.memo(func
   style,
 }: TransactionRowProps) {
   const isCredit = tx.type === 'credit';
+  const catColor = catInfo?.color || 'var(--ink-3)';
+  const reduced = useReducedMotion();
+
+  const x = useMotionValue(0);
+  const startXRef = useRef<number | null>(null);
+  const startOffsetRef = useRef(0);
+  const [isSwipedOpen, setIsSwipedOpen] = useState(false);
+
+  const snapTo = (target: number) => {
+    setIsSwipedOpen(target < 0);
+    animate(x, target, reduced ? { duration: 0 } : SPRING_FLUID);
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest('button, a')) return;
+    startXRef.current = e.clientX;
+    startOffsetRef.current = x.get();
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (startXRef.current === null) return;
+    const dx = e.clientX - startXRef.current;
+    const next = Math.max(SWIPE_REVEAL_PX - 18, Math.min(12, startOffsetRef.current + dx));
+    x.set(next);
+  };
+
+  const handlePointerUp = () => {
+    if (startXRef.current === null) return;
+    startXRef.current = null;
+    if (x.get() < SWIPE_REVEAL_PX / 2) {
+      snapTo(SWIPE_REVEAL_PX);
+    } else {
+      snapTo(0);
+    }
+  };
 
   return (
     <div
       role="row"
       style={style}
-      className={`animate-slide-up transition-[transform,opacity] duration-200 overflow-hidden ${
-        isDeleting ? 'opacity-0 -translate-x-4 max-h-0' : 'max-h-36'
+      className={`relative overflow-hidden transition-[transform,opacity] duration-200 ${
+        isDeleting ? 'opacity-0 -translate-x-4 max-h-0' : ''
       }`}
     >
+      {/* Revealed Swipe Action Rail */}
       <div
-        className={`p-4 flex items-center justify-between gap-3 transition-colors duration-200 ${
+        aria-hidden={!isSwipedOpen}
+        className="absolute inset-y-0 right-0 w-[104px] flex items-stretch"
+      >
+        <button
+          type="button"
+          onClick={() => {
+            snapTo(0);
+            onEdit(tx);
+          }}
+          aria-label={`Edit ${tx.description}`}
+          className="flex-1 flex flex-col items-center justify-center gap-0.5 bg-primary-tint text-primary text-[11px] font-bold"
+        >
+          <Edit2 className="w-4 h-4" />
+          <span>Edit</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            snapTo(0);
+            onDelete(tx.id, tx.description);
+          }}
+          aria-label={`Delete ${tx.description}`}
+          className="flex-1 flex flex-col items-center justify-center gap-0.5 bg-negative-tint text-negative text-[11px] font-bold"
+        >
+          <Trash2 className="w-4 h-4" />
+          <span>Del</span>
+        </button>
+      </div>
+
+      {/* Foreground Swipeable Surface */}
+      <m.div
+        style={{ x }}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+        className={`relative bg-surface p-4 flex items-center justify-between gap-3 transition-colors duration-150 touch-pan-y will-change-transform ${
           isHighlighted
-            ? 'animate-pulse-success ring-2 ring-emerald-500/50 bg-emerald-500/10 dark:bg-emerald-500/15 rounded-2xl'
+            ? 'ring-2 ring-primary/50 bg-primary-tint/50 rounded-2xl'
             : isSelected
-            ? 'bg-emerald-50/40 dark:bg-emerald-950/20'
+            ? 'bg-primary-tint/35'
             : ''
         }`}
       >
@@ -295,7 +373,7 @@ export const TransactionCardRow: React.FC<TransactionRowProps> = React.memo(func
             aria-label={isSelected ? `Deselect transaction ${tx.description}` : `Select transaction ${tx.description}`}
           >
             {isSelected ? (
-              <CheckSquare className="w-4 h-4 text-emerald-600" />
+              <CheckSquare className="w-4 h-4 text-primary" />
             ) : (
               <Square className="w-4 h-4" />
             )}
@@ -304,8 +382,8 @@ export const TransactionCardRow: React.FC<TransactionRowProps> = React.memo(func
           <div
             className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0"
             style={{
-              backgroundColor: `${catInfo?.color || '#64748b'}20`,
-              color: catInfo?.color || '#64748b',
+              backgroundColor: catInfo?.color ? `${catInfo.color}1A` : 'var(--sunken)',
+              color: catColor,
             }}
           >
             <IconRenderer name={catInfo?.icon || 'Tag'} className="w-5 h-5" />
@@ -319,8 +397,8 @@ export const TransactionCardRow: React.FC<TransactionRowProps> = React.memo(func
               <span
                 className="px-2 py-0.2 rounded-full text-xs font-bold"
                 style={{
-                  backgroundColor: `${catInfo?.color || '#64748b'}15`,
-                  color: catInfo?.color || '#64748b',
+                  backgroundColor: catInfo?.color ? `${catInfo.color}1A` : 'var(--sunken)',
+                  color: catColor,
                 }}
               >
                 {tx.category}
@@ -333,7 +411,7 @@ export const TransactionCardRow: React.FC<TransactionRowProps> = React.memo(func
               <span className="text-xs text-ink-3 font-numeric flex items-center gap-1">
                 {formatDate(tx.date)}
                 {tx.date > todayLocal() && (
-                  <span className="px-1 py-0.2 rounded text-[10px] font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                  <span className="px-1 py-0.2 rounded text-[10px] font-semibold bg-warning-tint text-warning">
                     Scheduled
                   </span>
                 )}
@@ -364,7 +442,7 @@ export const TransactionCardRow: React.FC<TransactionRowProps> = React.memo(func
             <button
               type="button"
               onClick={() => onDelete(tx.id, tx.description)}
-              className="p-1 rounded-xl text-ink-3 hover:text-rose-600 press"
+              className="p-1 rounded-xl text-ink-3 hover:text-negative press"
               title="Delete"
               aria-label={`Delete ${tx.description}`}
             >
@@ -372,7 +450,7 @@ export const TransactionCardRow: React.FC<TransactionRowProps> = React.memo(func
             </button>
           </div>
         </div>
-      </div>
+      </m.div>
     </div>
   );
 });

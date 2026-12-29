@@ -187,7 +187,7 @@ export const DetailsSection: React.FC<DetailsSectionProps> = ({
             className="font-numeric tabular-nums w-full rounded-xl border border-line bg-sunken px-3.5 py-2.5 text-sm text-ink-1 focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none"
           />
           {date > todayLocal() && (
-            <div className="mt-1.5 flex items-center gap-1.5 text-xs text-amber-600 dark:text-amber-400 font-medium">
+            <div className="mt-1.5 flex items-center gap-1.5 text-xs text-warning font-medium">
               <CalendarClock className="w-3.5 h-3.5 shrink-0" />
               <span>Scheduled for {date} (Future-dated transaction)</span>
             </div>

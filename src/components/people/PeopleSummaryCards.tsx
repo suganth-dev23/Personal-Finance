@@ -48,9 +48,9 @@ export const PeopleSummaryCards: React.FC<PeopleSummaryCardsProps> = ({
             <span
               className={`text-sm font-semibold ${
                 netOverall > 0
-                  ? 'text-emerald-600 dark:text-emerald-400'
+                  ? 'text-positive'
                   : netOverall < 0
-                    ? 'text-rose-600 dark:text-rose-400'
+                    ? 'text-negative'
                     : 'text-ink-3'
               }`}
             >
@@ -70,7 +70,7 @@ export const PeopleSummaryCards: React.FC<PeopleSummaryCardsProps> = ({
               className={`flex items-center gap-2 px-3.5 py-2 rounded-xl transition-colors ${
                 activeTab === 'contacts'
                   ? 'bg-surface text-ink-1 shadow-xs'
-                  : 'text-ink-3 hover:text-slate-900 dark:hover:text-white'
+                  : 'text-ink-3 hover:text-ink-1'
               }`}
             >
               <Users className="w-3.5 h-3.5" />
@@ -82,13 +82,13 @@ export const PeopleSummaryCards: React.FC<PeopleSummaryCardsProps> = ({
               className={`flex items-center gap-2 px-3.5 py-2 rounded-xl transition-colors ${
                 activeTab === 'history'
                   ? 'bg-surface text-ink-1 shadow-xs'
-                  : 'text-ink-3 hover:text-slate-900 dark:hover:text-white'
+                  : 'text-ink-3 hover:text-ink-1'
               }`}
             >
-              <History className="w-3.5 h-3.5 text-emerald-600" />
+              <History className="w-3.5 h-3.5 text-positive" />
               <span>History</span>
               {settlementsCount > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-xs">
+                <span className="px-1.5 py-0.2 rounded-full bg-positive-tint text-positive text-xs">
                   {settlementsCount}
                 </span>
               )}

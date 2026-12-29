@@ -126,7 +126,7 @@ const RecurringPaymentForm: React.FC<RecurringPaymentFormProps> = ({
             value={name}
             onChange={e => setName(e.target.value)}
             placeholder="e.g. House Rent, Netflix 4K, Zerodha Nifty SIP, JioFiber"
-            className="w-full rounded-xl border border-line bg-sunken px-3.5 py-2.5 text-sm text-ink-1 placeholder-slate-400 focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none"
+            className="w-full rounded-xl border border-line bg-sunken px-3.5 py-2.5 text-sm text-ink-1 placeholder-ink-3 focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none"
           />
         </div>
 
@@ -287,7 +287,7 @@ const RecurringPaymentForm: React.FC<RecurringPaymentFormProps> = ({
                 type="checkbox"
                 checked={autoLogTransaction}
                 onChange={e => setAutoLogTransaction(e.target.checked)}
-                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-reward focus:ring-primary dark:border-slate-600 dark:bg-slate-700"
+                className="mt-0.5 h-4 w-4 rounded border-line-input bg-surface text-reward focus:ring-primary"
               />
               <div className="flex-1">
                 <span className="text-xs font-semibold text-ink-1 leading-tight block">
@@ -311,7 +311,7 @@ const RecurringPaymentForm: React.FC<RecurringPaymentFormProps> = ({
             value={notes}
             onChange={e => setNotes(e.target.value)}
             placeholder="e.g. Consumer ID 10928374, HDFC Auto-Debit, 1-year prepaid plan"
-            className="w-full rounded-xl border border-line bg-sunken px-3.5 py-2 text-sm text-ink-1 placeholder-slate-400 focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none"
+            className="w-full rounded-xl border border-line bg-sunken px-3.5 py-2 text-sm text-ink-1 placeholder-ink-3 focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none"
           />
         </div>
 

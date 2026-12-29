@@ -1,12 +1,18 @@
 import React from 'react';
 import { ShieldCheck, TrendingUp, TrendingDown, Minus, ArrowRight, Award } from 'lucide-react';
+import { m, useMotionValue, useSpring } from 'framer-motion';
 import { useGamification } from '../../context/GamificationContext';
 import { useFinanceStore } from '../../store/useFinanceStore';
-import { useAnimatedProgress } from '../../hooks/useAnimatedProgress';
+import { SPRING_ROLL } from '../../lib/motion-tokens';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { useLitePerf } from '../../hooks/useLitePerf';
 
 export const HealthGauge: React.FC = () => {
  const { healthScore, unlockedCount, badges } = useGamification();
  const setCurrentView = useFinanceStore((s) => s.setCurrentView);
+ const reduced = useReducedMotion();
+ const isLite = useLitePerf();
+ const snap = reduced || isLite;
 
  const {
  overallScore,
@@ -20,29 +26,47 @@ export const HealthGauge: React.FC = () => {
  } = healthScore;
 
  // Arc math: Radius = 85, Center = (120, 120)
- // Half-circle arc length = PI * 85 ~= 267.04
- const ARC_LENGTH = 267.04;
- const { displayPercent } = useAnimatedProgress(overallScore, { animateOnMount: true });
- const rawScore = Number.isFinite(displayPercent) ? displayPercent : (Number.isFinite(overallScore) ? overallScore : 0);
+ const rawScore = Number.isFinite(overallScore) ? overallScore : 0;
  const clampedScore = Math.min(100, Math.max(0, rawScore));
- const strokeOffset = Number.isFinite(clampedScore)
-   ? Math.max(0, ARC_LENGTH - (ARC_LENGTH * clampedScore) / 100)
-   : ARC_LENGTH;
+ const targetFraction = clampedScore / 100;
 
- const [isMounted, setIsMounted] = React.useState(false);
+ const progressMV = useMotionValue(snap ? targetFraction : 0);
+ const smoothProgress = useSpring(progressMV, SPRING_ROLL);
+ const beadRef = React.useRef<SVGGElement | null>(null);
+
  React.useEffect(() => {
-   const id = requestAnimationFrame(() => setIsMounted(true));
-   return () => cancelAnimationFrame(id);
- }, []);
+   if (snap) {
+     progressMV.jump(targetFraction);
+   } else {
+     progressMV.set(targetFraction);
+   }
+ }, [progressMV, targetFraction, snap]);
+
+ React.useEffect(() => {
+   const updateBead = (fraction: number) => {
+     if (!beadRef.current) return;
+     const safe = Number.isFinite(fraction) ? Math.min(1, Math.max(0, fraction)) : 0;
+     const rad = Math.PI * (1 - safe);
+     const x = (120 + 85 * Math.cos(rad)).toFixed(2);
+     const y = (120 - 85 * Math.sin(rad)).toFixed(2);
+     beadRef.current.setAttribute('transform', `translate(${x}, ${y})`);
+   };
+   updateBead(snap ? targetFraction : smoothProgress.get());
+   return smoothProgress.on('change', updateBead);
+ }, [smoothProgress, snap, targetFraction]);
+
+ const initialRad = Math.PI * (1 - (snap ? targetFraction : 0));
+ const initialBeadX = (120 + 85 * Math.cos(initialRad)).toFixed(2);
+ const initialBeadY = (120 - 85 * Math.sin(initialRad)).toFixed(2);
 
  const statusColor =
  grade === 'Excellent'
- ? 'text-reward bg-amber-500/10 border-amber-500/20'
+ ? 'text-reward bg-reward-tint border-reward/20'
  : grade === 'Good'
- ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20'
+ ? 'text-positive bg-positive-tint border-positive/20'
  : grade === 'Fair'
- ? 'text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/20'
- : 'text-rose-600 dark:text-rose-400 bg-rose-500/10 border-rose-500/20';
+ ? 'text-warning bg-warning-tint border-warning/20'
+ : 'text-negative bg-negative-tint border-negative/20';
 
  const statusLabel =
  grade === 'Excellent'
@@ -60,28 +84,28 @@ export const HealthGauge: React.FC = () => {
  score: savingsScore,
  max: 25,
  unit: '% monthly saved',
- color: 'bg-emerald-500',
+ color: 'bg-positive',
  },
  {
  label: 'Budget Adherence',
  score: budgetScore,
  max: 25,
  unit: 'category discipline',
- color: 'bg-amber-500',
+ color: 'bg-warning',
  },
  {
  label: 'Emergency Reserve',
  score: emergencyScore,
  max: 20,
  unit: 'months liquid buffer',
- color: 'bg-sky-500',
+ color: 'bg-primary',
  },
  {
  label: 'Debt & Liabilities',
  score: debtScore,
  max: 15,
  unit: 'net peer IOUs',
- color: 'bg-indigo-500',
+ color: 'bg-primary/70',
  },
  {
  label: 'Logging Consistency',
@@ -93,7 +117,7 @@ export const HealthGauge: React.FC = () => {
  ];
 
  return (
- <div className="relative overflow-hidden rounded-2xl bg-surface border border-line p-4 sm:p-7 shadow-xs">
+ <div className="relative overflow-hidden rounded-2xl surface-card p-4 sm:p-7">
  {/* Top hairline */}
  <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-reward-fill to-transparent opacity-80" />
 
@@ -101,7 +125,7 @@ export const HealthGauge: React.FC = () => {
  <div className="flex items-center justify-between gap-4 mb-4">
  <div>
  <div className="flex items-center gap-2 mb-1.5">
- <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-500/10 text-amber-700 dark:text-reward border border-amber-500/20">
+ <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-reward-tint text-reward border border-reward/20">
  <ShieldCheck className="w-3 h-3" /> Financial Pulse
  </span>
  <span className={`inline-flex items-center px-2 py-0.5 rounded-lg text-xs font-bold border ${statusColor}`}>
@@ -118,7 +142,7 @@ export const HealthGauge: React.FC = () => {
 
  <button
  onClick={() => setCurrentView('badges')}
- className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-reward dark:text-reward hover:underline"
+ className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-reward hover:underline cursor-pointer"
  >
  <span>Vault ({unlockedCount}/{badges.length})</span>
  <ArrowRight className="w-3.5 h-3.5" />
@@ -153,29 +177,24 @@ export const HealthGauge: React.FC = () => {
  />
 
  {/* Active Metric Gradient Arc */}
- <path
+ <m.path
  d="M 35 120 A 85 85 0 0 1 205 120"
  fill="none"
  stroke="url(#healthGaugeGrad)"
  strokeWidth="14"
  strokeLinecap="round"
- strokeDasharray={ARC_LENGTH}
- strokeDashoffset={strokeOffset}
+ initial={snap ? { pathLength: targetFraction } : { pathLength: 0 }}
+ animate={{ pathLength: targetFraction }}
+ transition={snap ? { duration: 0 } : SPRING_ROLL}
  opacity={clampedScore > 0 ? 1 : 0}
  />
 
  {/* Glowing Endpoint Indicator Bead on the Arc Track with soft luminous bloom */}
- {clampedScore > 0 && (() => {
- const safeFraction = Number.isFinite(clampedScore) ? clampedScore / 100 : 0;
- const rad = Math.PI * (1 - safeFraction);
- const indX = Number.isFinite(120 + 85 * Math.cos(rad)) ? Number((120 + 85 * Math.cos(rad)).toFixed(2)) : 35;
- const indY = Number.isFinite(120 - 85 * Math.sin(rad)) ? Number((120 - 85 * Math.sin(rad)).toFixed(2)) : 120;
- return (
+ {clampedScore > 0 && (
  <g
- transform={`translate(${indX}, ${indY})`}
+ ref={beadRef}
+ transform={`translate(${initialBeadX}, ${initialBeadY})`}
  filter="url(#beadBloom)"
- style={{ filter: 'drop-shadow(0 0 6px #F5B742)' }}
- className="transition-opacity duration-300"
  >
  <circle
  cx="0"
@@ -191,8 +210,7 @@ export const HealthGauge: React.FC = () => {
  className="fill-reward"
  />
  </g>
- );
- })()}
+ )}
  </svg>
 
  {/* Score Number Cleanly Centered Inside Arc Cavity */}
@@ -200,9 +218,9 @@ export const HealthGauge: React.FC = () => {
  <div className="flex items-baseline gap-1">
  <span className={`font-numeric text-3xl sm:text-4xl font-black ${
  grade === 'Needs Attention'
- ? 'text-rose-600 dark:text-rose-400'
+ ? 'text-negative'
  : grade === 'Fair'
- ? 'text-amber-600 dark:text-amber-400'
+ ? 'text-warning'
  : 'text-ink-1'
  }`}>
  {Math.round(overallScore)}
@@ -213,16 +231,16 @@ export const HealthGauge: React.FC = () => {
  </div>
 
  <div className="flex items-center gap-2 mt-1">
- <span className="text-xs font-bold text-ink-1 dark:text-slate-200">
+ <span className="text-xs font-bold text-ink-1">
  {statusLabel}
  </span>
  <div className="flex items-center gap-0.5 text-xs font-semibold text-ink-3">
  {trend === 'up' ? (
- <span className="text-emerald-600 dark:text-emerald-400 flex items-center">
+ <span className="text-positive flex items-center">
  <TrendingUp className="w-3 h-3 mr-0.5" /> Improving
  </span>
  ) : trend === 'down' ? (
- <span className="text-rose-600 dark:text-rose-400 bg-rose-500/10 border border-rose-500/20 px-2 py-0.5 rounded-lg flex items-center font-bold animate-pulse-danger-infinite">
+ <span className="text-negative bg-negative-tint border border-negative/20 px-2 py-0.5 rounded-lg flex items-center font-bold">
  <TrendingDown className="w-3 h-3 mr-0.5" /> Softening
  </span>
  ) : (
@@ -239,7 +257,8 @@ export const HealthGauge: React.FC = () => {
  {pillars.map((pillar, idx) => {
  const safePillarScore = Number.isFinite(pillar.score) ? pillar.score : 0;
  const safeMax = Number.isFinite(pillar.max) && pillar.max > 0 ? pillar.max : 1;
- const pct = Math.max(0, Math.min(100, Math.round((safePillarScore / safeMax) * 100)));
+ const fraction = Math.max(0, Math.min(1, safePillarScore / safeMax));
+ const pct = Math.round(fraction * 100);
  return (
  <div key={pillar.label} className="space-y-1">
  <div className="flex justify-between items-center text-xs">
@@ -265,15 +284,14 @@ export const HealthGauge: React.FC = () => {
  aria-valuemax={pillar.max}
  aria-label={`${pillar.label} score: ${pillar.score} out of ${pillar.max}`}
  >
- <div
- className={`h-full rounded-full transition-[width] duration-[450ms] ease-[cubic-bezier(0.16,1,0.3,1)] will-change-[width] relative overflow-hidden ${pillar.color}`}
- style={{
- width: isMounted ? `${pct}%` : '0%',
- transitionDelay: `${idx * 45}ms`,
- }}
+ <m.div
+ className={`h-full w-full origin-left rounded-full relative overflow-hidden ${pillar.color}`}
+ initial={snap ? { scaleX: fraction } : { scaleX: 0 }}
+ animate={{ scaleX: fraction }}
+ transition={snap ? { duration: 0 } : { ...SPRING_ROLL, delay: idx * 0.045 }}
  >
  <div className="absolute inset-0 bg-gradient-to-b from-white/25 to-transparent pointer-events-none rounded-full" />
- </div>
+ </m.div>
  </div>
  </div>
  );
@@ -299,8 +317,8 @@ export const HealthGauge: React.FC = () => {
  <div className="mt-5 pt-4 border-t border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3">
  <div className="flex items-center gap-2 text-xs">
  {isDeclining ? (
- <span className="flex items-center gap-1.5 text-rose-600 dark:text-rose-400 font-medium">
- <TrendingDown className="w-4 h-4 shrink-0 text-rose-500" />
+ <span className="flex items-center gap-1.5 text-negative font-medium">
+ <TrendingDown className="w-4 h-4 shrink-0 text-negative" />
  <span>{adviceTip}</span>
  </span>
  ) : (
@@ -313,7 +331,7 @@ export const HealthGauge: React.FC = () => {
 
  <button
  onClick={() => setCurrentView('badges')}
- className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-sunken hover:bg-line text-xs font-semibold text-ink-1 dark:text-slate-200 transition-colors self-start sm:self-auto shrink-0"
+ className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-sunken hover:bg-line text-xs font-semibold text-ink-1 transition-colors self-start sm:self-auto shrink-0 cursor-pointer"
  >
  <span>Achievement Vault</span>
  <ArrowRight className="w-3.5 h-3.5" />

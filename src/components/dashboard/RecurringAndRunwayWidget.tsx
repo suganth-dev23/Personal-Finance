@@ -20,30 +20,30 @@ export const CashFlowRunwayCard: React.FC = () => {
   const runway = useCashFlowRunway(transactions || [], totalBalance || 0);
 
   return (
-    <div className="bg-surface rounded-2xl p-4 sm:p-6 border border-line shadow-xs flex flex-col justify-between h-full space-y-4">
+    <div className="surface-card rounded-2xl p-4 sm:p-6 flex flex-col justify-between h-full space-y-4">
       <div>
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-teal-500/10 dark:bg-teal-500/15 flex items-center justify-center text-teal-600 dark:text-teal-400">
+            <div className="w-8 h-8 rounded-xl bg-primary-tint flex items-center justify-center text-primary">
               <Flame className="w-4 h-4" />
             </div>
             <div>
               <h3 className="text-sm font-bold text-ink-1">
                 Cash-Flow Runway
               </h3>
-              <p className="text-xs text-ink-3">Net monthly burn & longevity</p>
+              <p className="text-xs text-ink-3">Net monthly burn &amp; longevity</p>
             </div>
           </div>
 
           <span
             className={`text-xs font-semibold px-2.5 py-1 rounded-full ${
               runway.status === 'sustainable' || runway.status === 'abundant'
-                ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                ? 'bg-positive-tint text-positive'
                 : runway.status === 'healthy'
-                ? 'bg-teal-50 text-teal-700 dark:bg-teal-950/60 dark:text-teal-300'
+                ? 'bg-primary-tint text-primary'
                 : runway.status === 'moderate'
-                ? 'bg-sunken text-warning dark:bg-sunken/60 dark:text-warning'
-                : 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
+                ? 'bg-warning-tint text-warning'
+                : 'bg-negative-tint text-negative'
             }`}
           >
             {runway.statusLabel}
@@ -51,7 +51,7 @@ export const CashFlowRunwayCard: React.FC = () => {
         </div>
 
         {/* Big Metric Display */}
-        <div className="bg-sunken rounded-2xl p-4 border border-line">
+        <div className="surface-sunken rounded-2xl p-4">
           <span className="text-xs font-medium text-ink-3">
             Estimated liquid longevity
           </span>
@@ -62,7 +62,7 @@ export const CashFlowRunwayCard: React.FC = () => {
                 : `${(Number.isFinite(runway.runwayMonths) ? runway.runwayMonths : 0).toFixed(1)} mos`}
             </span>
             {runway.runwayMonths === Infinity && (
-              <span className="inline-flex items-center px-2 py-0.5 rounded-lg text-xs font-semibold font-numeric bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-lg text-xs font-semibold font-numeric bg-positive-tint text-positive border border-positive/20">
                 <Money value={runway.netMonthlyCashFlow} tone="positive" size="xs" sign="always" />/mo surplus
               </span>
             )}
@@ -114,7 +114,7 @@ export const RecurringBillsCard: React.FC = () => {
   const totalStreamCount = (recurringExpenses?.length || 0) + (recurringIncomes?.length || 0);
 
   return (
-    <div className="bg-surface rounded-2xl p-4 sm:p-6 border border-line shadow-xs flex flex-col justify-between h-full space-y-4">
+    <div className="surface-card rounded-2xl p-4 sm:p-6 flex flex-col justify-between h-full space-y-4">
       <div>
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2.5">
@@ -123,7 +123,7 @@ export const RecurringBillsCard: React.FC = () => {
             </div>
             <div>
               <h3 className="text-sm font-bold text-ink-1">
-                Detected Recurring & Bills
+                Detected Recurring &amp; Bills
               </h3>
               <p className="text-xs text-ink-3">
                 Auto-clustered (28–32 day cycle)
@@ -147,10 +147,11 @@ export const RecurringBillsCard: React.FC = () => {
               As you log recurring expenses over 28-32 day cycles, they will automatically appear here.
             </p>
             <button
+              type="button"
               onClick={() => setCurrentView('recurring')}
-              className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-ink-3 hover:underline"
+              className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline cursor-pointer"
             >
-              <span>Manage Declared Fixed Bills & EMIs</span>
+              <span>Manage Declared Fixed Bills &amp; EMIs</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -159,7 +160,7 @@ export const RecurringBillsCard: React.FC = () => {
             {recurringExpenses.map(item => (
               <div
                 key={item.clusterId}
-                className="flex items-center justify-between p-3 rounded-2xl bg-sunken border border-line hover:border-slate-300 dark:hover:border-line transition-colors"
+                className="flex items-center justify-between p-3 rounded-2xl bg-sunken border border-line hover:border-line-input/50 transition-colors"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="w-8 h-8 rounded-xl bg-line text-ink-2 flex items-center justify-center font-bold text-xs flex-shrink-0">
@@ -182,12 +183,13 @@ export const RecurringBillsCard: React.FC = () => {
                 <div className="flex items-center gap-3 flex-shrink-0 ml-2">
                   <Money value={item.averageAmount} tone="expense" size="sm" />
                   <button
+                    type="button"
                     onClick={() => {
                       if (item.transactionIds && item.transactionIds.length > 0) {
                         toggleNotRecurring(item.transactionIds);
                       }
                     }}
-                    className="p-2 -m-1 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-xl text-ink-3 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-medium gap-0.5 transition-colors"
+                    className="p-2 -m-1 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-xl text-ink-3 hover:text-negative hover:bg-negative-tint text-xs font-medium gap-0.5 transition-colors cursor-pointer"
                     title="Mark this transaction as not recurring"
                     aria-label="Mark this transaction as not recurring"
                   >
@@ -201,10 +203,10 @@ export const RecurringBillsCard: React.FC = () => {
             {recurringIncomes.map(item => (
               <div
                 key={item.clusterId}
-                className="flex items-center justify-between p-3 rounded-2xl bg-emerald-50/30 dark:bg-emerald-950/20 border border-emerald-100/70 dark:border-emerald-900/30 hover:border-emerald-200 transition-colors"
+                className="flex items-center justify-between p-3 rounded-2xl bg-positive-tint/50 border border-positive/25 hover:border-positive/40 transition-colors"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold text-xs flex-shrink-0">
+                  <div className="w-8 h-8 rounded-xl bg-positive-tint text-positive flex items-center justify-center font-bold text-xs flex-shrink-0">
                     <TrendingUp className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
@@ -224,12 +226,13 @@ export const RecurringBillsCard: React.FC = () => {
                 <div className="flex items-center gap-3 flex-shrink-0 ml-2">
                   <Money value={item.averageAmount} tone="income" size="sm" />
                   <button
+                    type="button"
                     onClick={() => {
                       if (item.transactionIds && item.transactionIds.length > 0) {
                         toggleNotRecurring(item.transactionIds);
                       }
                     }}
-                    className="p-2 -m-1 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-xl text-ink-3 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-medium gap-0.5 transition-colors"
+                    className="p-2 -m-1 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-xl text-ink-3 hover:text-negative hover:bg-negative-tint text-xs font-medium gap-0.5 transition-colors cursor-pointer"
                     title="Mark this transaction as not recurring"
                     aria-label="Mark this transaction as not recurring"
                   >

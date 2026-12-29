@@ -120,7 +120,7 @@ const CategoryForm: React.FC<CategoryFormProps> = ({
               onClick={() => setType('expense')}
               className={`py-2 rounded-xl transition-colors ${
                 type === 'expense'
-                  ? 'bg-rose-500 text-white shadow-sm'
+                  ? 'bg-negative text-surface shadow-sm'
                   : 'text-ink-2'
               }`}
             >
@@ -131,7 +131,7 @@ const CategoryForm: React.FC<CategoryFormProps> = ({
               onClick={() => setType('income')}
               className={`py-2 rounded-xl transition-colors ${
                 type === 'income'
-                  ? 'bg-emerald-600 text-white shadow-sm'
+                  ? 'bg-positive text-surface shadow-sm'
                   : 'text-ink-2'
               }`}
             >
@@ -142,7 +142,7 @@ const CategoryForm: React.FC<CategoryFormProps> = ({
               onClick={() => setType('both')}
               className={`py-2 rounded-xl transition-colors ${
                 type === 'both'
-                  ? 'bg-indigo-600 text-white shadow-sm'
+                  ? 'bg-primary text-on-primary shadow-sm'
                   : 'text-ink-2'
               }`}
             >
@@ -163,7 +163,7 @@ const CategoryForm: React.FC<CategoryFormProps> = ({
                 type="button"
                 onClick={() => setColor(c)}
                 className={`w-7 h-7 rounded-full transition-transform ${
-                  color === c ? 'scale-125 ring-2 ring-offset-2 ring-slate-400' : 'hover:scale-110'
+                  color === c ? 'scale-125 ring-2 ring-offset-2 ring-offset-surface ring-line-input' : 'hover:scale-110'
                 }`}
                 style={{ backgroundColor: c }}
               />
@@ -184,8 +184,8 @@ const CategoryForm: React.FC<CategoryFormProps> = ({
                 onClick={() => setIcon(iconName)}
                 className={`p-2 rounded-xl flex items-center justify-center transition-colors ${
                   icon === iconName
-                    ? 'bg-surface dark:bg-line text-emerald-600 dark:text-emerald-400 shadow-sm ring-2 ring-emerald-500'
-                    : 'text-ink-3 hover:text-slate-900 dark:hover:text-white hover:bg-white/50'
+                    ? 'bg-surface text-positive shadow-sm ring-2 ring-positive'
+                    : 'text-ink-3 hover:text-ink-1 hover:bg-surface/60'
                 }`}
               >
                 <IconRenderer name={iconName} className="w-4 h-4" />

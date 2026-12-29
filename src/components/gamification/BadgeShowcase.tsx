@@ -12,12 +12,16 @@ import {
  TrendingUp,
  Star,
 } from 'lucide-react';
+import { m } from 'framer-motion';
 import { useGamification } from '../../context/GamificationContext';
 import { BadgeCategory, BadgeTier } from '../../types/finance';
 import { Progress } from '../ui/Progress';
 import { EmptyState } from '../ui/EmptyState';
 import { IconRenderer } from '../common/IconRenderer';
-import { useStaggerChildren } from '../../hooks/useStaggerChildren';
+import { StaggerItem } from '../ui/MotionPrimitives';
+import { SPRING_ROLL } from '../../lib/motion-tokens';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { useLitePerf } from '../../hooks/useLitePerf';
 
 type FilterCategory = 'all' | BadgeCategory;
 type FilterStatus = 'all' | 'unlocked' | 'locked';
@@ -33,33 +37,34 @@ const CATEGORY_TABS: { id: FilterCategory; label: string; icon: React.ElementTyp
 
 const TIER_STYLES: Record<BadgeTier, { border: string; bg: string; text: string; label: string }> = {
  bronze: {
- border: 'border-amber-700/30 dark:border-amber-700/40 hover:border-amber-700/60',
- bg: 'bg-amber-900/10 dark:bg-amber-900/20 text-amber-800 dark:text-amber-400',
- text: 'text-amber-700 dark:text-amber-400',
+ border: 'border-warning/35 hover:border-warning/65',
+ bg: 'bg-warning-tint text-warning',
+ text: 'text-warning',
  label: 'Bronze',
  },
  silver: {
- border: 'border-slate-300 dark:border-slate-700 hover:border-slate-400',
+ border: 'border-line-input hover:border-ink-3/50',
  bg: 'bg-sunken text-ink-2',
  text: 'text-ink-2',
  label: 'Silver',
  },
  gold: {
- border: 'border-amber-400/50 dark:border-reward/50 hover:border-reward shadow-xs hover:shadow-xs',
- bg: 'bg-amber-500/10 dark:bg-amber-500/15 text-amber-700 dark:text-reward',
- text: 'text-amber-700 dark:text-reward',
+ border: 'border-reward/50 hover:border-reward shadow-xs',
+ bg: 'bg-reward-tint text-reward',
+ text: 'text-reward',
  label: 'Gold',
  },
  diamond: {
- border: 'border-cyan-400/60 dark:border-cyan-400/50 hover:border-cyan-400 shadow-xs hover:shadow-cyan-500/10',
- bg: 'bg-cyan-500/10 dark:bg-cyan-500/15 text-cyan-700 dark:text-cyan-300',
- text: 'text-cyan-700 dark:text-cyan-300',
+ border: 'border-primary/50 hover:border-primary shadow-xs',
+ bg: 'bg-primary-tint text-primary',
+ text: 'text-primary',
  label: 'Diamond',
  },
 };
 
 export const BadgeShowcase: React.FC = () => {
- const { containerRef: badgeGridRef, getChildStyle } = useStaggerChildren(40);
+ const reduced = useReducedMotion();
+ const isLite = useLitePerf();
  const { badges, unlockedCount, totalXP, levelInfo, streak, healthScore } = useGamification();
 
  const [selectedCategory, setSelectedCategory] = useState<FilterCategory>('all');
@@ -95,7 +100,7 @@ export const BadgeShowcase: React.FC = () => {
  return (
  <div className="space-y-6 max-w-7xl mx-auto pb-16">
  {/* Hero Overview: Mineral Card with Suvarna Gold Accent */}
- <div className="relative overflow-hidden rounded-2xl bg-surface text-ink-1 p-6 sm:p-8 border border-line shadow-sm">
+ <div className="relative overflow-hidden rounded-2xl surface-card text-ink-1 p-6 sm:p-8">
  <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-reward-fill to-transparent opacity-80" />
 
  <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -175,7 +180,7 @@ export const BadgeShowcase: React.FC = () => {
  </div>
 
  {/* Filter and Search Bar */}
- <div className="bg-surface rounded-2xl p-5 border border-line shadow-xs space-y-4">
+ <div className="surface-card rounded-2xl p-5 space-y-4">
  {/* Category Tabs */}
  <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
  {CATEGORY_TABS.map(tab => {
@@ -235,7 +240,7 @@ export const BadgeShowcase: React.FC = () => {
  value={searchQuery}
  onChange={e => setSearchQuery(e.target.value)}
  placeholder="Search achievements..."
- className="w-full pl-9 pr-3.5 py-1.5 rounded-xl bg-sunken border border-line text-xs text-ink-1 placeholder-ink-3 focus:outline-none focus:ring-2 focus:ring-amber-400"
+ className="w-full pl-9 pr-3.5 py-1.5 rounded-xl bg-sunken border border-line text-xs text-ink-1 placeholder-ink-3 focus:outline-none focus:ring-2 focus:ring-reward"
  />
  </div>
  </div>
@@ -255,19 +260,20 @@ export const BadgeShowcase: React.FC = () => {
  }}
  />
  ) : (
- <div ref={badgeGridRef} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+ <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
  {filteredBadges.map((badge, idx) => {
  const isUnlocked = Boolean(badge.unlockedAt) || badge.progress === 100;
  const tierStyle = TIER_STYLES[badge.tier || 'bronze'];
+ const fraction = Math.max(0, Math.min(1, (badge.progress ?? 0) / 100));
 
  return (
- <div
+ <StaggerItem
  key={badge.id}
- style={getChildStyle(idx)}
- className={`group lift relative overflow-hidden rounded-2xl p-5 border transition-[transform,box-shadow,border-color] duration-200 shadow-xs hover:shadow-md animate-slide-up ${
+ index={idx}
+ className={`group lift relative overflow-hidden rounded-2xl p-5 border transition-colors duration-200 ${
  isUnlocked
- ? `bg-surface ${tierStyle.border}`
- : 'bg-sunken/50 border-line opacity-85'
+ ? `surface-card ${tierStyle.border}`
+ : 'surface-sunken opacity-85'
  }`}
  >
  {/* Header: Icon Box and Badges */}
@@ -329,7 +335,7 @@ export const BadgeShowcase: React.FC = () => {
  {/* Footer Progress & XP */}
  <div className="mt-4 pt-3.5 border-t border-line flex items-center justify-between text-xs">
  <div className="flex items-center gap-1 text-xs font-semibold">
- <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
+ <Star className="w-3.5 h-3.5 text-reward fill-reward" />
  <span className="font-numeric text-ink-1 font-bold">
  +{badge.xp} XP
  </span>
@@ -358,20 +364,22 @@ export const BadgeShowcase: React.FC = () => {
  {/* Progress bar for locked badges */}
  {!isUnlocked && (badge.progress ?? 0) > 0 && (
  <div
- className="h-1 w-full bg-sunken rounded-full overflow-hidden"
+ className="mt-3 h-1 w-full bg-sunken rounded-full overflow-hidden"
  role="progressbar"
  aria-valuenow={Math.round(badge.progress ?? 0)}
  aria-valuemin={0}
  aria-valuemax={100}
  aria-label={`${badge.name} unlock progress`}
  >
- <div
- className="h-full bg-amber-500/70 rounded-full transition-[width] duration-500"
- style={{ width: `${badge.progress}%` }}
+ <m.div
+ className="h-full w-full origin-left bg-reward-fill rounded-full"
+ initial={reduced || isLite ? { scaleX: fraction } : { scaleX: 0 }}
+ animate={{ scaleX: fraction }}
+ transition={reduced || isLite ? { duration: 0 } : SPRING_ROLL}
  />
  </div>
  )}
- </div>
+ </StaggerItem>
  );
  })}
  </div>

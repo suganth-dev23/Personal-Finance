@@ -441,7 +441,7 @@ export const CategoryExpenseChart: React.FC = () => {
             {otherCategories.length > 0 && (
               <div className="flex items-center justify-between text-xs pt-1 px-2 border-t border-line">
                 <div className="flex items-center gap-2 truncate">
-                  <span className="w-2.5 h-2.5 rounded-full flex-shrink-0 bg-slate-400 dark:bg-slate-500" />
+                  <span className="w-2.5 h-2.5 rounded-full flex-shrink-0 bg-ink-3" />
                   <span className="font-medium text-ink-3 truncate">
                     Other ({otherCategories.length})
                   </span>
